@@ -8,7 +8,12 @@ tags: [hero-co, nooblyjs-cloud, steering, roadmap]
 
 # NooblyJS Cloud — Roadmap
 
-> **Status:** Draft v1 · 2026-11-19, revised the same day: theme at `nooblyjs/styling`, `mount()` for every
+> **Status (2026-12-04):** Phases 0–2, 4, 5.1–5.4 and 7 are done; most of 3 and 6 are done on the mock cloud and the
+> Local network, with the cloud-account items open (3.2–3.7, 6.2, 6.3). Phase 8: accessibility, dark mode and the security
+> review are done, production providers are done for one instance (8.1, not yet ticked), and production readiness (8.7)
+> has nine of sixteen items done. Phase 9 is not started. `npm test` passes 178 of 179 (1 skipped) on 2026-12-04. The
+> CI workflow is written but not yet run on GitHub. Overview across the apps: `../../ROADMAP.md`.
+> Draft v1 · 2026-11-19, revised the same day: theme at `nooblyjs/styling`, `mount()` for every
 > accelerator, platform hosting moved into the infrastructure accelerator's phase 8, billing on the new payments
 > accelerator. What and why: `product.md`. With what: `stack.md` (§ numbers below point there).
 > **Tick a box in the same change as the work.** A phase is done when its **exit check** passes.
@@ -344,14 +349,19 @@ creation; a declined card is retried and the owner is emailed each time; a paid 
       stays `queued`. Re-enqueue them at start (or a persistent queue).
 
   *Soon after launch*
-  - [ ] 8.7.9 **No takeover through sign-up** (S3, S4). GitHub or Google never links into an unverified password
+  - [x] 8.7.9 **No takeover through sign-up** (S3, S4). GitHub or Google never links into an unverified password
     account without ending its password and sessions; sign-up never replaces a core credential hero-co did not make.
+    *2026-12-04: `auth.js` `endUnverifiedPassword` before a GitHub or Google link; a sign-up onto a credential with no person
+    needs its password (`test/takeover-signup.test.js`, `test/takeover-link.test.js`).*
   - [ ] 8.7.10 **Operators sign in with a second factor** (S7, P12). TOTP or WebAuthn for operators; no automatic
     GitHub or Google link to an operator account; an idle timeout for operator sessions. **[core]** for the factor.
   - [ ] 8.7.11 **Builds cannot reach the private network** (S5). Public Git URLs to private, loopback or link-local
     addresses refused; clones without redirects, inside the build sandbox. **[infra]**
   - [ ] 8.7.12 **Observability** (P8). A one-line JSON access log, error reporting, metrics, handlers for unhandled
     rejections, and a restart policy in the documented run command.
+    *Partly, 2026-12-04: `src/platform/observe.js` writes one JSON line per request (method, path without the query, status,
+    time, `X-Request-Id`) and one per error with its stack; unhandled rejections and exceptions are logged and exit 1;
+    `production.md` gives `--restart unless-stopped`. Open: an error-reporting service, metrics (none exposed yet).*
 
   *As volume grows*
   - [ ] 8.7.13 **Queries by field, with indexes** (P6), not whole collections; no session lookup for static files;
@@ -363,6 +373,13 @@ creation; a declined card is retried and the owner is emailed each time; a paid 
   - [ ] 8.7.16 **The low findings**: sign-in timing (S8), targeted lockout (S9), core's session tokens hashed (S10,
     **[core]**), the CSRF 500 (S11), a cap on event streams (S12), `passport-azure-ad` out of core (S13, **[core]**),
     a shutdown deadline (P11), the operator rail's cross-origin frame (P13).
+    *Done 2026-12-04, each with a test: S8 (an unknown email runs a bcrypt check against a decoy account, so the timing
+    does not say which emails exist; sign-up still says so, as the audit allowed: `test/low-findings.test.js`), S9 (the
+    guess limit is keyed on the email and the address together: `test/accounts.test.js`), S11 (the CSRF comparison works on
+    bytes: `test/low-findings.test.js`), S12 (five open event streams per person, `EVENT_STREAMS_PER_PERSON`), P11 (a
+    shutdown deadline, `SHUTDOWN_TIMEOUT_MS`), P13 (the embedded page's cross-origin read is caught). Still open:
+    S10 and S13 are in core (`[core]`), and the per-IP stream cap and the general API rate limit need the Redis limiter
+    (8.3).*
 
 **Exit check:** a stranger signs up, deploys a repo and reads its logs in under 5 minutes, in any of the four regions,
 and pays for it with a card; and every Critical and High finding of the production readiness audit (8.7.1–8.7.8) is

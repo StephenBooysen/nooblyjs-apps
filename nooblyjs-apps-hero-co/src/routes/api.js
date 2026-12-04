@@ -14,6 +14,10 @@ export const RECHECK_MS = 10_000;
  * @param {{ name: string, version: string }} o.about
  * @param {number} [o.recheckMs]   how often an event stream re-reads who it is for (tests make it short)
  */
+/** Open event streams per person (S12): EVENT_STREAMS_PER_PERSON, five by default. */
+const STREAMS_PER_PERSON = Number(process.env.EVENT_STREAMS_PER_PERSON) || 5;
+const openStreams = new Map();
+
 export function createApi({ express, session, realtime, accelerators, about, recheckMs = RECHECK_MS }) {
   const router = express.Router();
 
@@ -30,6 +34,15 @@ export function createApi({ express, session, realtime, accelerators, about, rec
 
   /** Server-Sent Events: the person's workspaces (and the operator channel for operators). */
   router.get('/events', session.auth, (req, res) => {
+    // A cap per person (roadmap 8.7.16, S12): a stolen session or a runaway tab cannot hold many streams open.
+    const open = openStreams.get(req.person.id) ?? 0;
+    if (open >= STREAMS_PER_PERSON) return res.status(429).json({ error: { code: 'rate_limited', message: 'Too many open event streams. Close one and try again.' } });
+    openStreams.set(req.person.id, open + 1);
+    req.on('close', () => {
+      const left = (openStreams.get(req.person.id) ?? 1) - 1;
+      if (left > 0) openStreams.set(req.person.id, left);
+      else openStreams.delete(req.person.id);
+    });
     res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
     res.flushHeaders();
     const send = (type, data) => res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);

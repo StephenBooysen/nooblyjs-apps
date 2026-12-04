@@ -1,7 +1,7 @@
 # Implementation Roadmap
 ## NooblyJS CMS Platform - Detailed Development Breakdown
 
-> **Status:** This is a planning document. Most of what it describes has not been built yet; see [index.md](index.md) for what exists today. It proposes a React/Vite/Tailwind front end, while the app and its sibling blog and wiki apps currently use Bootstrap 5 with plain JavaScript.
+> **Status (2026-12-04):** The MVP in [mvp-spec.md](mvp-spec.md) is built. This document is the longer plan: the React and Tailwind front end it proposes is not used, and most of its later phases are not built. See [index.md](index.md) for what exists today. It proposes a React/Vite/Tailwind front end, while the app and its sibling blog and wiki apps currently use Bootstrap 5 with plain JavaScript.
 
 **Framework**: Nooblyjs-core microservices architecture
 **Estimated Duration**: 12 months

@@ -23,13 +23,26 @@ function embeddedPage() {
       const frame = view.querySelector('iframe');
 
       const keepHash = () => {
-        const inner = frame.contentWindow?.location;
+        let inner = null;
+        try {
+          inner = frame.contentWindow?.location;
+          void inner?.href;
+        } catch {
+          return;
+        }
         if (!ctx.isCurrent() || inner?.pathname !== src || location.hash === inner.hash) return;
         history.replaceState(history.state, '', `${location.pathname}${location.search}${inner.hash}`);
       };
       const onLoad = () => {
         if (!ctx.isCurrent()) return;
-        const inner = frame.contentWindow.location;
+        // Reading another site's location throws (roadmap 8.7.16, P13): then the frame is left alone.
+        let inner;
+        try {
+          inner = frame.contentWindow.location;
+          void inner.href;
+        } catch {
+          return;
+        }
         // A link inside that leads to a page of the frame itself (it has a rail of its own): open it in the window.
         if (frame.contentDocument?.getElementById('noobly-shell')) return location.assign(inner.href);
         const other = all.find((s) => s.src === inner.pathname && s.src !== src);

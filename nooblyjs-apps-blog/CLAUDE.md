@@ -17,16 +17,16 @@ NooblyJS Blog is a Medium-inspired publishing platform built on top of the Noobl
 ### Running the Application
 
 ```bash
-# Start development server (runs on port 3003 by default)
+# Start development server (runs on port 11012 by default)
 npm run dev
 
-# Stop server (kills process on port 3003)
+# Stop server (kills process on port 11012)
 npm run kill
 ```
 
 ### Environment
 
-- Default port: `3003` (override with `PORT` environment variable)
+- Default port: `11012` (override with `PORT` environment variable)
 - `nooblyjs-core` is a relative dependency (`../../nooblyjs-core`); run `npm install` in that sibling folder too, or the app fails with `Cannot find module 'express'`
 - Service data (users, sessions): `./.app-blog/data` (set via `options.dataDir` in `app.js`)
 - Site settings: `./.data/blog-settings.json`
@@ -340,7 +340,7 @@ When deploying to production:
 
 ## Documentation References
 
-- **Product Requirements**: `docs/nooblys-blog-prd.md` - Full feature specification and roadmap
-- **NooblyJS Core Usage**: `docs/nooblyjs-core-usage-guide-concise.md` - Service registry patterns and API reference
+- **Product Requirements**: `.claude/spec/nooblys-blog-prd.md` - Full feature specification and roadmap
+- **NooblyJS Core Usage**: `.claude/spec/nooblyjs-core-usage-guide-concise.md` - Service registry patterns and API reference
 - **NooblyJS Core GitHub**: https://github.com/StephenBooysen/nooblyjs-core
 - **NooblyJS Core NPM**: https://www.npmjs.com/package/noobly-core

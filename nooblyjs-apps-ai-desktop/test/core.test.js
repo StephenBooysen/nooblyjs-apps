@@ -28,11 +28,16 @@ test('nooblyjs-core services are created and exposed under /services', async () 
 });
 
 test('the /services dashboards get core\'s CSP while app pages keep the strict one', async () => {
+  // Core's pages use no inline scripts (data-* handlers), so its policy has no 'unsafe-inline'; it allows the CDNs
+  // its own pages load from. The app's pages allow their own origin only.
   const services = await request(app).get('/services/authservice/views/login.html').expect(200);
-  assert.match(services.headers['content-security-policy'], /script-src [^;]*'unsafe-inline'/);
+  const coreCsp = services.headers['content-security-policy'];
+  assert.match(coreCsp, /script-src [^;]*https:\/\/cdn\.jsdelivr\.net/);
+  assert.doesNotMatch(coreCsp, /unsafe-inline/);
 
   const page = await request(app).get('/').expect(200);
-  assert.doesNotMatch(page.headers['content-security-policy'], /unsafe-inline/);
+  assert.match(page.headers['content-security-policy'], /script-src 'self';/);
+  assert.doesNotMatch(page.headers['content-security-policy'], /cdn\.jsdelivr|unsafe-inline/);
 });
 
 test('a JSON body parsed by the main app still reaches core routes', async () => {

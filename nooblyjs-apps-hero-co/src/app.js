@@ -9,6 +9,7 @@ import { EventEmitter } from 'node:events';
 import { createRequire } from 'node:module';
 import express from 'express';
 import helmet from 'helmet';
+import { accessLog, errorLine } from './platform/observe.js';
 import { ROOT, loadConfig, configProblem, productionProblem } from './config.js';
 import { createMailTransport, describeTransport, mailProblem, parseFrom } from './platform/mail.js';
 import { contentSecurityPolicy } from './platform/csp.js';
@@ -92,6 +93,7 @@ export async function createApp({ config = loadConfig(), serviceRegistry = requi
   app.disable('x-powered-by');
   if (config.trustProxy) app.set('trust proxy', 1);
   // Each page's CSP (src/platform/csp.js; roadmap 8.7.6): no 'unsafe-inline', and third-party files by exact URL only.
+  app.use(accessLog());
   app.use(helmet({ contentSecurityPolicy: false }));
   app.use(contentSecurityPolicy(config));
   // Local network services at /<workspace>/<service>/… (routes/proxy.js), before sessions: they are other people's
@@ -302,7 +304,7 @@ export async function createApp({ config = loadConfig(), serviceRegistry = requi
   app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
     if (err instanceof CardRequired && req.originalUrl.includes('/api/')) return res.status(402).json({ error: { code: err.code, message: err.message } });
     const status = err.status >= 400 && err.status < 500 ? err.status : 500;
-    if (status === 500) log.error?.(`[hero-co] ${req.method} ${req.originalUrl}: ${err.stack ?? err.message}`);
+    if (status === 500) process.stderr.write(`${errorLine(err, { method: req.method, path: req.originalUrl, requestId: res.get('X-Request-Id') })}\n`);
     const message = status === 500 ? 'Something went wrong on our side.' : (err.expose ? err.message : 'The request was not valid.');
     if (req.originalUrl.includes('/api/')) return res.status(status).json({ error: { code: status === 500 ? 'internal' : 'invalid', message } });
     res.status(status).type('text').send(message);

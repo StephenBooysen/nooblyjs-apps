@@ -140,6 +140,10 @@ ticked**; only the owner ticks an entry, once checked.
 - **Built and reviewed:** Phases 0–14 (12, 13 and 14 with their outside steps still to do), 16a–16f, 17, 18, 19, 20, 21,
   22, 23, 24, 25a and 25b.
 - **Built, waiting for review:** Phase 26.
+- **Test run (2026-12-04, `npm test`):** 445 tests, 443 pass, 2 fail. `test/kit.test.js` ("shell renderers") expects the nav
+  group markup in the form it had before Phase 27; `test/strategy.test.js` ("step 3: a budget for the Digital portfolio")
+  expects Metrics to show the Digital portfolio's spend, and the metric comes back as 0 agent spend and 2,140 cloud spend.
+  Both need fixing before Phase 27 can be signed off.
 - **Open:** Phase 15 (No mocks), now split into Phases 27 and 29–32; the Phase 12 tenant run and the Phase 13 pilot
   (Phase 32); the bug and change entries listed above.
 - **Next:** Phases 27 and 28 (no decision needed), then 29–34 as their decisions are taken

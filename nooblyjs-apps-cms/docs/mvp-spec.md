@@ -1,5 +1,7 @@
 # CMS MVP Specification
 
+> **Status (2026-12-04):** built. Sites, pages with drafts, scheduled publishing and version history, media, members, public rendering with a sitemap, and page views are in `src/`; `npm test` runs 12 tests, all passing. Where this spec describes a feature not yet in the code, the code is the gap to close.
+
 This is the build spec for the first working version of the NooblyJS CMS. It narrows the [PRD](prd-cms-platform.md) to what one service can deliver on NooblyJS Core. Where this spec and the planning docs disagree, this spec wins.
 
 ## Scope

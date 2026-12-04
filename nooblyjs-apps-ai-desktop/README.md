@@ -23,7 +23,7 @@ database, no account, no React.
 git clone https://github.com/nooblyjs/nooblyjs-core.git ../../nooblyjs-core   # nooblyjs-core, beside the nooblyjs-apps repo: linked as a file: dependency; its AI module is imported as nooblyjs-core/ai
 npm install
 cp .env.example .env     # add at least one API key
-npm start                # http://127.0.0.1:3000
+npm start                # http://127.0.0.1:3000 (.env.example sets PORT=3000; without .env the default is 11201)
 ```
 
 The app starts with no keys configured and tells you which variables to set.

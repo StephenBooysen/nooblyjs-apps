@@ -76,8 +76,14 @@ network agent off.
 ## Run
 
 ```bash
-docker run -d --name nooblyjs-cloud -p 11010:11010 -v nooblyjs-data:/data --env-file production.env nooblyjs-cloud
+docker run -d --restart unless-stopped --name nooblyjs-cloud -p 11010:11010 -v nooblyjs-data:/data --env-file production.env nooblyjs-cloud
 ```
+
+`--restart unless-stopped` is the restart policy (roadmap 8.7.12): a fault that escapes a request ends the process with
+exit code 1 after one error line, and the container starts again on the same volume. A stop from `docker stop` is not
+restarted. Logs are JSON lines on stdout (one per request, with `requestId`, `method`, `path` without the query string,
+`status` and `ms`) and on stderr (errors, with their stack). `SHUTDOWN_TIMEOUT_MS` (10 s by default) bounds a stop: a
+shutdown that has not finished by then exits with code 1, so the lock is released by the process ending.
 
 **Deploy by stop-then-start** ("Recreate" in Kubernetes, not a rolling or blue-green update): stop the running
 container (SIGTERM; the app shuts down and releases the lock), then start the new image on the same volume. A new

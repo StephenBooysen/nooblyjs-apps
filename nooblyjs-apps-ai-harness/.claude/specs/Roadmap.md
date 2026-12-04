@@ -9,7 +9,7 @@ tags: [nooblyjs-ai-harness, specs]
 
 | Field | Value |
 |---|---|
-| Status | v1 built · v2 built (Phase 23 skipped) |
+| Status | v1 built · v2 built (Phase 23 skipped). Test run 2026-12-04: 401 tests, 400 pass, 1 skipped, 0 fail. Overview: `../../../ROADMAP.md` |
 | Date | 2026-09-29 (v2 plan added 2026-09-30) |
 | Related | [PRD.md](./PRD.md) · [Architecture.md](./Architecture.md) |
 

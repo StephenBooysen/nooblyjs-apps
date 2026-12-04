@@ -51,7 +51,8 @@ const path = require('node:path');
 function contentRootKey(space) {
     const raw = (space && (space.path || space.configuration?.filing?.baseDir)) || '';
     if (!raw) return `space:${space && space.id}`;
-    return path.normalize(String(raw)).replace(/[\\/]+$/, '').toLowerCase();
+    // Separators become '/' first, so a Windows path and its forward-slash twin are one root on every platform.
+    return path.posix.normalize(String(raw).replace(/\\/g, '/')).replace(/\/+$/, '').toLowerCase();
 }
 
 /**

@@ -140,7 +140,11 @@ export function createSession({ accounts, config, log }) {
     if (!req.person && !formPost) return next();
     const token = readCookies(req)[CSRF_COOKIE];
     const sent = req.get('x-csrf-token') ?? '';
-    if (token && sent.length === token.length && crypto.timingSafeEqual(Buffer.from(sent), Buffer.from(token))) return next();
+    // Compare bytes: a non-ASCII header of the same length is a different size in bytes, and timingSafeEqual throws on that
+    // (roadmap 8.7.16, S11).
+    const a = Buffer.from(sent);
+    const b = Buffer.from(token ?? '');
+    if (token && a.length === b.length && crypto.timingSafeEqual(a, b)) return next();
     const origin = req.get('origin') ?? req.get('referer');
     if (origin) {
       try {

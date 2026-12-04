@@ -36,8 +36,6 @@ app.js (port 9101)
 | Port | Service |
 |------|---------|
 | **9101** | Unified backend (primary) - `npm start` |
-| 9101 | Legacy datasources only - `npm run start:datasources` |
-| 11002 | Legacy wiki only - `npm run start:wiki` |
 | 3001 | Datasources UI dev server |
 | 3002 | Wiki UI dev server |
 | 11100 | Wiki sync daemon — live status dashboard (`applications/daemon/wiki`, `DASHBOARD_PORT`) |

@@ -23,12 +23,13 @@
 'use strict';
 
 // Stub the core registry BEFORE the activity is loaded. Importing
-// digital-technologies-core constructs a SystemMonitoring singleton at module scope
+// nooblyjs-core constructs a SystemMonitoring singleton at module scope
 // whose interval keeps the whole jest run alive after the tests finish, and its
 // registry throws "must be initialized" outside a real worker. The activity only
 // reaches it for a logger. (No babel transform here, so the mock registers by call
 // order, not hoisting — it must stay above the requires below.)
-jest.mock('digital-technologies-core', () => ({
+// Mock the copy the activity loads (backend/node_modules): a bare name here would resolve to the root's copy instead.
+jest.mock(require.resolve('nooblyjs-core', { paths: [require('node:path').resolve(__dirname, '../../../backend')] }), () => ({
   logger: () => ({ info() {}, warn() {}, error() {}, debug() {} })
 }));
 

@@ -19,8 +19,8 @@ The NooblyJS Wiki Platform is a comprehensive solution for teams needing:
 ## 🎉 Project Status & Recent Updates
 
 **Current Version:** 2.0.0 (Unified Backend)
-**Completion Level:** 72% - Phases 1-5.4 Complete ✅
-**Production Status:** Fully Production Ready
+**Completion Level:** not re-measured. The 72% figure from earlier was not checked on 2026-12-04.
+**Production Status:** not yet verified. The backend test suite passes 1,778 of 1,783 tests (2026-12-04), with 7 of 90 suites failing. See [../ROADMAP.md](../ROADMAP.md).
 
 ### Latest Achievements (Phases 5.1-5.5)
 
@@ -205,22 +205,23 @@ For frontend development, you can run separate dev servers that proxy to the bac
 
 ### Installation
 
-1. **Setup directory structure**:
+1. **Setup directory structure**: this app is one folder in `nooblyjs-apps`, and it links two sibling repositories
+   that must sit beside `nooblyjs-apps`:
 ```bash
-# Create parent directory with both repos
-cd parent-directory
-git clone <repo>/digital-technologies-core
-git clone <repo>/digital-technologies-knowledge
-
-# Expected structure:
-# parent-directory/
-# ├── digital-technologies-core/
-# └── digital-technologies-knowledge/
+# Expected structure (the backend links them as file packages):
+# Code/
+# ├── nooblyjs-core/                  npm package nooblyjs-core (the service registry)
+# ├── nooblyjs-app-wiki-workflows/    the workflow steps the wiki's tests and workflows load
+# └── nooblyjs-apps/
+#     └── nooblyjs-apps-wiki/
 ```
+`nooblyjs-app-wiki-workflows` is required for the workflow features and for three test suites
+(`businessSolution`, `convertDocument`, `folderExpertEmptyCompletion`). Without it those suites are skipped with a message
+(`tests/backend/helpers/workflowsRepo.js`); the rest of the backend runs.
 
 2. **Install backend dependencies**:
 ```bash
-cd digital-technologies-knowledge/backend
+cd nooblyjs-apps-wiki/backend
 npm install
 ```
 
@@ -274,18 +275,10 @@ cd applications/web/wiki && npm run dev
 
 For more development commands and debugging, see [CLAUDE.md Development Commands](CLAUDE.md#development-commands).
 
-### Legacy Backend Support
+### Single Backend
 
-For backward compatibility, legacy entry points still work:
-```bash
-# Datasources-only (port 9101)
-npm run start:datasources
-
-# Wiki-only (port 11002)
-npm run start:wiki
-```
-
-**Note:** Use the unified backend (`npm start` on port 9101) for new development.
+The legacy entry points (`start:datasources` on port 9101 and `start:wiki` on port 11002) have been removed. Use the unified
+backend: `npm start` on port 9101.
 
 ## 📚 API Endpoints
 
@@ -612,7 +605,7 @@ Both modules broadcast events via shared Socket.IO:
 - ✅ 56+ unit tests across components and routes
 - ✅ 31 Playwright E2E tests covering critical workflows
 - ✅ 50+ performance benchmark scenarios with established budgets
-- ✅ 36+ tests passing, comprehensive coverage validation
+- Backend (2026-12-04): 1,778 of 1,783 Jest tests pass; 7 of 90 suites fail. Run `npm run tests` from the wiki folder.
 
 ### Run Tests
 ```bash
@@ -782,11 +775,7 @@ npm start
 
 ### Rollback
 
-If needed, revert to legacy backends:
-```bash
-npm run start:datasources   # Port 9101
-npm run start:wiki         # Port 11002
-```
+The legacy backends (`start:datasources`, `start:wiki`) are no longer in `package.json`, so there is no separate rollback entry point.
 
 ## 📚 Documentation
 

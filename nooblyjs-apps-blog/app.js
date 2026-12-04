@@ -177,7 +177,7 @@ app.get('/', (req, res) => {
 
 server.listen(process.env.PORT || 11012, () => {
   log.warn(`====================================`);
-  log.warn(`Nooblyjs Blog running on port ${process.env.PORT || 3003}`);
+  log.warn(`Nooblyjs Blog running on port ${process.env.PORT || 11012}`);
   log.warn(`Sign-in method: ${AUTH_METHOD}`);
   log.warn(`====================================`);
 });

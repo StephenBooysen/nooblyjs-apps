@@ -5,7 +5,7 @@
  * The step converts a single dropped document (docx/pdf/xlsx) to markdown — it
  * backs the wiki drag-and-drop "Design: Convert File" workflow.
  *
- * Bare deps (xlsx, digital-technologies-core) resolve via the jest `modulePaths`
+ * Bare deps (xlsx, nooblyjs-core) resolve via the jest `modulePaths`
  * pointing at backend/node_modules; the step itself lives in the sibling
  * nooblyjs-app-wiki-workflows repo.
  */
@@ -15,7 +15,11 @@ const os = require('node:os');
 const path = require('node:path');
 const XLSX = require('xlsx');
 
-const step = require('../../../../nooblyjs-app-wiki-workflows/document-processing/steps/convert-document.js');
+const { haveWorkflows, describeWithWorkflows } = require('../helpers/workflowsRepo');
+
+const step = haveWorkflows
+  ? require('../../../../nooblyjs-app-wiki-workflows/document-processing/steps/convert-document.js')
+  : null;
 
 let tmpDir;
 
@@ -23,7 +27,7 @@ beforeAll(() => {
     // The step calls serviceRegistry.logger(); initialise the registry the same
     // way the worker thread does so logging is available.
     try {
-        const serviceRegistry = require('digital-technologies-core');
+        const serviceRegistry = require('nooblyjs-core');
         const express = require('express');
         serviceRegistry.initialize(express());
     } catch (err) {
@@ -50,7 +54,7 @@ function makeXlsx(name) {
     return src;
 }
 
-describe('convert-document step', () => {
+describeWithWorkflows('convert-document step', () => {
     test('converts an xlsx file to markdown and writes the output', async () => {
         const sourceDocument = makeXlsx('people.xlsx');
         const outputDocument = path.join(tmpDir, 'people.md');

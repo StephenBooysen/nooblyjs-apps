@@ -66,7 +66,7 @@ const options = {
   },
 };
 const eventEmitter = new EventEmitter();
-const serviceRegistry = require('digital-technologies-core');
+const serviceRegistry = require('nooblyjs-core');
 
 serviceRegistry.initialize(app, eventEmitter, options);
 

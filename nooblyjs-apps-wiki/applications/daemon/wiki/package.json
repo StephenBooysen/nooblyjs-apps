@@ -23,7 +23,7 @@
     "dotenv": "^16.3.1",
     "express": "^4.18.2",
     "form-data": "^4.0.4",
-    "digital-technologies-core": "../digital-technologies-core/"
+    "nooblyjs-core": "../../../../../nooblyjs-core"
   },
   "devDependencies": {
     "nodemon": "^3.0.1"

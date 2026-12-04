@@ -180,8 +180,10 @@ export function createAuth({ express, session, accounts, core, link, config, aud
         await core.createUser({ email: values.email, fullName: values.name, password: values.password, role: 'user' });
       } catch (err) {
         if (!/already exists/i.test(err.message)) throw err;
-        // A credential without a person (left by a failed sign-up): replace its password with this one.
-        await core.updateUser(values.email, { password: values.password, fullName: values.name });
+        // A credential with no person (left by a failed sign-up, or an operator's own) is claimed only by someone who
+        // knows its password. Sign-up never replaces a password it did not make (roadmap 8.7.9).
+        const known = await core.authenticateUser(values.email, values.password).catch(() => null);
+        if (!known) return invalid(res, [{ path: 'email', message: 'An account with this email exists. Sign in instead.' }]);
       }
       const person = await accounts.createPerson({ name: values.name, email: values.email, signedUpWith: 'email' });
       const done = await finishSignUp(person, { team: values.team, marketing: values.marketing, invite: values.invite, source: 'signup-form', request: { ip: req.ip, userAgent: req.get('user-agent') } });
@@ -197,18 +199,34 @@ export function createAuth({ express, session, accounts, core, link, config, aud
   });
 
   /** Email and password against core's authservice. → { person } or { status, error } */
+  const DECOY_EMAIL = 'timing-decoy@hero-co.invalid';
+  let decoyReady = null;
+  const ensureDecoy = () => (decoyReady ??= core.createUser({
+    email: DECOY_EMAIL, fullName: 'Timing decoy', password: `${crypto.randomBytes(24).toString('base64url')}9`, role: 'user',
+  }).catch((err) => { if (!/already exists/i.test(err.message)) throw err; }));
+
   async function passwordSignIn(req, res, email, password) {
     if (!email || !password) return { status: 400, error: 'Enter your email and password.' };
-    if (limits.signinEmail.blocked(email) || limits.signinIp.blocked(req.ip)) return { status: 429, error: 'Too many attempts. Wait a few minutes and try again.' };
+    // Keyed on the email and the address together (roadmap 8.7.16, S9): guesses from elsewhere cannot lock the owner out.
+    const guessKey = `${email}|${req.ip}`;
+    if (limits.signinEmail.blocked(guessKey) || limits.signinIp.blocked(req.ip)) return { status: 429, error: 'Too many attempts. Wait a few minutes and try again.' };
     const person = await accounts.findPersonByEmail(email);
-    const result = person ? await core.authenticateUser(email, password).catch(() => null) : null;
+    let result = null;
+    if (person) {
+      result = await core.authenticateUser(email, password).catch(() => null);
+    } else {
+      // An unknown email runs the same bcrypt work as a known one (roadmap 8.7.16, S8): the timing does not say which
+      // accounts exist. The decoy's password is random, so it never signs anyone in.
+      await ensureDecoy();
+      await core.authenticateUser(DECOY_EMAIL, password).catch(() => null);
+    }
     if (!result) {
-      limits.signinEmail.hit(email);
+      limits.signinEmail.hit(guessKey);
       limits.signinIp.hit(req.ip);
       await audit({ action: 'person.sign-in-failed', actor: person?.id ?? null, target: person?.id ?? 'unknown' });
       return { status: 401, error: 'Login failed' };
     }
-    limits.signinEmail.clear(email);
+    limits.signinEmail.clear(guessKey);
     await session.signIn(req, res, person, { authToken: result.session?.token });
     if (!person.customerId) await link.linkPerson(person);
     await audit({ action: 'person.signed-in', actor: person.id, target: person.id, detail: { with: 'email' } });
@@ -255,6 +273,17 @@ export function createAuth({ express, session, accounts, core, link, config, aud
       next(err);
     }
   });
+
+  /**
+   * Before a provider's verified address links to a person whose address was never verified, the password signed up
+   * with it ends and so do its sessions: the account may have been made by someone else (roadmap 8.7.9).
+   */
+  async function endUnverifiedPassword(person) {
+    if (person.emailVerifiedAt) return person;
+    await core.updateUser(person.email, { password: `${crypto.randomBytes(24).toString('base64url')}9` })
+      .catch((err) => { if (!/not found/i.test(err.message)) throw err; });
+    return accounts.updatePerson(person.id, { sessionEpoch: (person.sessionEpoch ?? 0) + 1 });
+  }
 
   /** Always 202: it never says whether an account exists. */
   api.post('/forgot-password', async (req, res, next) => {
@@ -348,6 +377,7 @@ export function createAuth({ express, session, accounts, core, link, config, aud
           person = await accounts.findPersonByEmail(email);
           if (person) {
             // GitHub has verified this address, so the accounts are the same person.
+            person = await endUnverifiedPassword(person);
             person = await accounts.updatePerson(person.id, { githubId: profile.id, githubLogin: profile.username, emailVerifiedAt: person.emailVerifiedAt ?? new Date().toISOString() });
             await audit({ action: 'person.github-linked', actor: person.id, target: person.id, detail: { login: profile.username } });
           } else {
@@ -455,6 +485,7 @@ export function createAuth({ express, session, accounts, core, link, config, aud
         if (!person) {
           person = await accounts.findPersonByEmail(email);
           if (person) {
+            person = await endUnverifiedPassword(person);
             person = await accounts.updatePerson(person.id, { googleId: String(profile.id), emailVerifiedAt: person.emailVerifiedAt ?? new Date().toISOString() });
             await audit({ action: 'person.google-linked', actor: person.id, target: person.id, detail: { email } });
           } else {

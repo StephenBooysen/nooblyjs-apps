@@ -21,7 +21,7 @@
 'use strict';
 
 // Stub the core registry BEFORE folderExpert is loaded. Importing
-// digital-technologies-core constructs a SystemMonitoring singleton at module
+// nooblyjs-core constructs a SystemMonitoring singleton at module
 // scope, which starts a 1s interval plus a self-rescheduling setImmediate — open
 // handles that keep the whole jest run alive after the tests finish. The registry
 // is only reached from resolveInstance(), which these tests bypass by injecting
@@ -29,10 +29,13 @@
 // to the same physical directory, so this intercepts folderExpert's own require.
 // (No babel transform here, so the mock is registered by call order, not hoisting
 // — it must stay above the require below.)
-jest.mock('digital-technologies-core', () => ({}));
+jest.mock('nooblyjs-core', () => ({}));
 
-const FolderExpert = require(
-  '../../../../nooblyjs-app-wiki-workflows/system-context/services/folderExpert.js');
+const { haveWorkflows, describeWithWorkflows } = require('../helpers/workflowsRepo');
+
+const FolderExpert = haveWorkflows
+  ? require('../../../../nooblyjs-app-wiki-workflows/system-context/services/folderExpert.js')
+  : null;
 
 /** Silent logger — retry() logs a warning per failed attempt. */
 const quietLogger = { info() {}, warn() {}, error() {}, debug() {} };
@@ -66,7 +69,7 @@ function makeExpert(responses, options = {}) {
   return { expert, calls };
 }
 
-describe('FolderExpert.prompt — empty completions', () => {
+describeWithWorkflows('FolderExpert.prompt — empty completions', () => {
   test('returns the model text when there is any', async () => {
     const { expert, calls } = makeExpert([{ content: 'A tidy summary.' }]);
 

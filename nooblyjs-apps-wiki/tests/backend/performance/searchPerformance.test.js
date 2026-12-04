@@ -114,29 +114,25 @@ describe('Search Performance', () => {
     });
 
     test('cached search should be faster than uncached', async () => {
-      const query = 'performance';
+      // A single request is too noisy to compare, so compare medians: five distinct (uncached) queries against
+      // five repeats of one query that is now in the cache.
+      const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+      const timed = async (query) => {
+        const start = Date.now();
+        const response = await request(app).get('/applications/wiki/api/search').query({ q: query });
+        expect(response.status).toBe(200);
+        return Date.now() - start;
+      };
 
-      // First request - uncached
-      const start1 = Date.now();
-      const response1 = await request(app)
-        .get('/applications/wiki/api/search')
-        .query({ q: query });
-      const time1 = Date.now() - start1;
+      const uncached = [];
+      for (let i = 0; i < 5; i++) uncached.push(await timed(`performance-${i}-${Date.now()}`));
 
-      expect(response1.status).toBe(200);
+      await timed('performance');
+      const cached = [];
+      for (let i = 0; i < 5; i++) cached.push(await timed('performance'));
 
-      // Second request - should use cache
-      const start2 = Date.now();
-      const response2 = await request(app)
-        .get('/applications/wiki/api/search')
-        .query({ q: query });
-      const time2 = Date.now() - start2;
-
-      expect(response2.status).toBe(200);
-
-      // Cached response should be significantly faster
-      // (first includes ~50ms search latency, second is <10ms from cache)
-      expect(time2).toBeLessThanOrEqual(time1);
+      // Cached responses should not be slower than uncached ones (about 50 ms of search latency each).
+      expect(median(cached)).toBeLessThanOrEqual(median(uncached));
     });
 
     test('search latency should be under 100ms with caching', async () => {

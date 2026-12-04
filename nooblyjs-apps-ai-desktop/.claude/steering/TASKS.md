@@ -7,6 +7,8 @@ tags: [nooblyjs-ai-desktop, steering]
 
 # Implementation Tasks — LLM Project Desktop
 
+> **Status (2026-12-04): this list is out of date.** The app runs and its tests cover projects, chats, documents, retrieval, providers, abort, streaming and the UI layout (87 of 88 tests pass). Several paths below were replaced in the code (for example `src/providers/adapter.js` and `src/providers/registry.js` instead of one file per provider), and the boxes have not been ticked since 2026-09-11. Treat this as the plan it was, and check the code for what exists. Status across the apps: `../../ROADMAP.md`.
+
 **Companion to:** [PRD.md](./PRD.md) · [ARCHITECTURE.md](./ARCHITECTURE.md)
 **Last updated:** 2026-09-11
 

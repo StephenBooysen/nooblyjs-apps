@@ -50,7 +50,9 @@ refuses to start without its four keys, SMTP and a real cloud (`src/config.js` `
   `DATA_DIR/hero-co.lock` (`src/platform/lock.js`), so `--seed` and `--operator` refuse while the app runs.
 - `src/app.js`: `createApp()`: core, CSP, sessions, gates, accelerators, API, pages. Tests start it on port 0.
 - `src/platform/`: `accounts.js` (people, workspaces, members, invitations, tokens on core dataService), `auth.js`
-  (sign-up/in, verify, reset, GitHub, the mock GitHub), `session.js` (sessions, CSRF, gates, dev sign-in),
+  (sign-up/in, verify, reset, GitHub, the mock GitHub; an unknown email checks a decoy account so the timing does not
+  say which emails exist, and an unverified password account is ended before a provider's address links to it),
+  `observe.js` (the JSON request and error lines, `X-Request-Id`, the fault handlers), `session.js` (sessions, CSRF, gates, dev sign-in),
   `customers-link.js` (customer, organisation, consent, account emails), `host.js` (the infrastructure accelerator's
   host contract), `accelerators.js` (customers at `/admin`, payments at `/admin/payments` and `/admin/billing`,
   infrastructure at `/infrastructure`; the operator rail in nooblyjs-core's frame: the back office at `/admin`, and

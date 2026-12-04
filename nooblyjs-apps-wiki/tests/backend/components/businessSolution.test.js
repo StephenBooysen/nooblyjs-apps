@@ -11,19 +11,22 @@
 const os = require('node:os');
 const fs = require('node:fs');
 const path = require('node:path');
+const { haveWorkflows, describeWithWorkflows } = require('../helpers/workflowsRepo');
 
 // Mock the graphic utility so create*Content methods never hit the network.
 // The path must be the one businessSolution.js itself resolves — the shared
 // common/architecture copy, not a per-group one.
-jest.mock(
-    '../../../../nooblyjs-app-wiki-workflows/common/architecture/models/graphic.js',
-    () =>
-        jest.fn().mockImplementation(() => ({
-            retrievePNGDataCached: jest.fn().mockResolvedValue('BASE64PNG'),
-        }))
-);
-
-const BusinessSolutionClass = require('../../../../nooblyjs-app-wiki-workflows/solution-design/services/businessSolution.js');
+let BusinessSolutionClass;
+if (haveWorkflows) {
+    jest.mock(
+        '../../../../nooblyjs-app-wiki-workflows/common/architecture/models/graphic.js',
+        () =>
+            jest.fn().mockImplementation(() => ({
+                retrievePNGDataCached: jest.fn().mockResolvedValue('BASE64PNG'),
+            }))
+    );
+    BusinessSolutionClass = require('../../../../nooblyjs-app-wiki-workflows/solution-design/services/businessSolution.js');
+}
 
 // A temporary datafolder is required by ModelBase's constructor.
 const datafolder = path.join(os.tmpdir(), 'bs-characterization-test');
@@ -209,7 +212,7 @@ afterAll(() => {
     fs.rmSync(datafolder, { recursive: true, force: true });
 });
 
-describe('businessSolutionClass - determineModelPath', () => {
+describeWithWorkflows('businessSolutionClass - determineModelPath', () => {
     // The folders argument is always determineFolder()'s output. Only portfolio
     // and valuestream reach the path — domain is carried but not used.
     const folders = {
@@ -252,7 +255,7 @@ describe('businessSolutionClass - determineModelPath', () => {
     });
 });
 
-describe('businessSolutionClass - filterBusinessSolution', () => {
+describeWithWorkflows('businessSolutionClass - filterBusinessSolution', () => {
     it('keeps only objects whose first assignment matches the roadmap', async () => {
         const bs = makeBusinessSolution();
         const result = await bs.filterBusinessSolution('roadmap-1');
@@ -260,7 +263,7 @@ describe('businessSolutionClass - filterBusinessSolution', () => {
     });
 });
 
-describe('businessSolutionClass - determineFolder', () => {
+describeWithWorkflows('businessSolutionClass - determineFolder', () => {
     it('derives portfolio, value stream and domain from the roadmap object', async () => {
         const bs = makeBusinessSolution();
         const folder = await bs.determineFolder('roadmap-1');
@@ -272,7 +275,7 @@ describe('businessSolutionClass - determineFolder', () => {
     });
 });
 
-describe('businessSolutionClass - classifyViewpoint', () => {
+describeWithWorkflows('businessSolutionClass - classifyViewpoint', () => {
     // These five used to fall through to 'placeholder' (diagram image only).
     // They now get their own builders — an object-by-object inventory accordion
     // — so they are matched BEFORE the placeholder catch.
@@ -301,7 +304,7 @@ describe('businessSolutionClass - classifyViewpoint', () => {
     });
 });
 
-describe('businessSolutionClass - content builders (snapshots)', () => {
+describeWithWorkflows('businessSolutionClass - content builders (snapshots)', () => {
     it('createHomeContent', async () => {
         const bs = makeBusinessSolution();
         const content = await bs.createHomeContent('roadmap-1', solutionData, [

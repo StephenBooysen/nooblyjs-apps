@@ -1,17 +1,19 @@
 # NooblyJS CMS Documentation
 
-The NooblyJS CMS is a planned multi-site content management system built on NooblyJS Core. It is in early development. The running service only starts the core services, the landing page and the documentation endpoints.
+The NooblyJS CMS is a multi-site content management system built on NooblyJS Core. The MVP in [mvp-spec.md](mvp-spec.md)
+is built and tested. The planning documents below describe a larger CMS and are not a description of the current code.
 
 ## Using the App
 
-- [Quick Start](quickstart.md): install, run, and the URLs the service exposes today.
+- [Quick Start](quickstart.md): install, run, the URLs the service exposes, and signing in.
+- [MVP Specification](mvp-spec.md): what the built version does, its data model, permissions and API.
 
 ## Planning
 
-These documents describe the CMS we intend to build. They are not a description of the current code.
+These describe the longer plan. Where they disagree with the MVP spec, the MVP spec wins.
 
 - [Product Requirements](prd-cms-platform.md): features, personas, data model and rollout phases.
-- [Implementation Roadmap](implementation-roadmap.md): the phased build plan and proposed project structure.
+- [Implementation Roadmap](implementation-roadmap.md): a phased build plan and a proposed React front end, which this app does not use.
 - [Development Task List](development-todo.md): tasks for each sprint, with estimates.
 
 ## Reference

@@ -1,6 +1,10 @@
 [
     {
         "file": "quickstart.md",
-        "description": "Install, run, and the URLs the service exposes today"
+        "description": "Install, run, the URLs the service exposes, and signing in"
+    },
+    {
+        "file": "mvp-spec.md",
+        "description": "What the built CMS does: sites, pages, media, members and publishing"
     }
 ]

@@ -24,7 +24,7 @@
   ],
   "scripts": {
     "dev": "node ./app.js",
-    "test": "jest",
+    "test": "node --test tests/*.test.js",
     "start": "node ./app.js",
     "kill": "  kill -9 $(lsof -t -i:11012)"
   },

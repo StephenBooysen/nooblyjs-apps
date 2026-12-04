@@ -53,7 +53,7 @@
     "body-parser": "^1.20.2",
     "compression": "^1.8.1",
     "cors": "^2.8.5",
-    "digital-technologies-core": "*",
+    "nooblyjs-core": "../../../nooblyjs-core",
     "express": "^4.21.2",
     "express-rate-limit": "^7.1.5",
     "express-session": "^1.17.3",

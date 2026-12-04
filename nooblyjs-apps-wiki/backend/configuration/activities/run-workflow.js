@@ -17,7 +17,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const serviceRegistry = require('digital-technologies-core');
+const serviceRegistry = require('nooblyjs-core');
 const { sanitizeDirectoryName } = require('../../src/datasources/utils/pathSanitizer');
 const { definitionFilesIn } = require('../../src/datasources/utils/workflowDefinitionFiles');
 

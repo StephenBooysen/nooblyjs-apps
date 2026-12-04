@@ -13,6 +13,7 @@ import fs from 'node:fs/promises';
 import { createApp } from './src/app.js';
 import { loadConfig, ROOT } from './src/config.js';
 import { backup, restore } from './src/platform/backup.js';
+import { installFaultHandlers, jsonLine } from './src/platform/observe.js';
 
 const argv = process.argv.slice(2);
 const args = new Set(argv);
@@ -97,14 +98,23 @@ const server = hero.app.listen(config.port, async (err) => {
 // Local servers' agents connect to /infrastructure/agent/v1 over a WebSocket (infra spec 8.9).
 hero.attachUpgrades(server);
 
+// A stop has a deadline (roadmap 8.7.16, P11): a shutdown that hangs must not keep the process, and its lock, alive.
+const SHUTDOWN_MS = Number(process.env.SHUTDOWN_TIMEOUT_MS) || 10000;
 let stopping = false;
-async function stop(signal) {
+async function stop(signal, exitCode = 0) {
   if (stopping) return;
   stopping = true;
-  console.log(`${signal}: stopping`);
+  console.log(jsonLine('info', 'stopping', { signal }));
+  setTimeout(() => {
+    console.error(jsonLine('error', 'shutdown did not finish in time', { deadlineMs: SHUTDOWN_MS }));
+    process.exit(1);
+  }, SHUTDOWN_MS).unref();
   server.close();
   await hero.shutdown();
-  process.exit(0);
+  process.exit(exitCode);
 }
 process.on('SIGINT', () => stop('SIGINT'));
 process.on('SIGTERM', () => stop('SIGTERM'));
+// A fault that escapes a request is logged as one error line and the process exits non-zero: the restart policy
+// (production.md) starts it again rather than leaving a half-working process up (roadmap 8.7.12).
+installFaultHandlers({ onFault: (code) => stop('fault', code) });
