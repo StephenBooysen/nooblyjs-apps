@@ -12,16 +12,15 @@ const fs = require('node:fs').promises;
 const path = require('node:path');
 const { v4: uuidv4 } = require('uuid');
 const { sanitizeDirectoryName, validateWorkflowPath } = require('../utils/pathSanitizer');
+const { workflowsBase } = require('../utils/workflowDefinitionFiles');
 
 class WorkflowManager {
 
   constructor(deps = {}) {
     this.dataManager = deps.dataManager;
     this.logger = deps.logger;
-    // Workflow definitions live in the separate nooblyjs-app-wiki-workflows repo
-    // (sibling of this repo). Override with WORKFLOWS_PATH env let if located elsewhere.
-    this.workflowsPath = process.env.WORKFLOWS_PATH
-      || path.resolve(__dirname, '../../../../../nooblyjs-app-wiki-workflows');
+    // Workflow definitions: WORKFLOWS_PATH, or the wiki's own folder (see workflowsBase).
+    this.workflowsPath = workflowsBase();
     const appBaseDir = deps.appBaseDir || path.join(process.cwd(), '.application');
     this.metadataFile = path.join(appBaseDir, 'workflow', 'workflows-metadata.json'); // Store metadata like starred, viewed
     this.workflows = [];

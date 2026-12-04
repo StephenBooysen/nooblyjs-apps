@@ -8,8 +8,12 @@
 // the tests, which mount several apps on one host, stay isolated.
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { createLogger } from './logger.js';
 import { Metrics } from './metrics.js';
+
+/** The schedule check's script (schedule-tick.cjs) lives here. */
+const ACTIVITIES_FOLDER = fileURLToPath(new URL('./activities', import.meta.url));
 
 const require = createRequire(import.meta.url);
 const { buildCspDirectives } = require('nooblyjs-core/src/shared/utils/contentSecurityPolicy');
@@ -75,7 +79,11 @@ export function createCore({
     notifying,
     metrics,
     // A failed beat is not retried: the next one is due shortly anyway.
-    scheduling: () => (scheduling ??= serverManager.scheduling('memory', { ...opts, retryAttempts: 0 })),
+    // Core starts scripts only from its activities folder (no absolute paths), so the working service is created with
+    // this app's activities folder first; scheduling then takes it as its worker. A working service made earlier in the
+    // process keeps its own folder, so every app in one process uses this same one.
+    scheduling: () => (scheduling ??= (serverManager.working('memory', { ...opts, activitiesFolder: ACTIVITIES_FOLDER }),
+      serverManager.scheduling('memory', { ...opts, retryAttempts: 0 }))),
     hasScheduling: () => scheduling !== null,
     /** Stops echoing this app's log lines on the console. The services themselves are the host's to shut down. */
     close: () => listeners.forEach(([event, listener]) => emitter.off(event, listener)),

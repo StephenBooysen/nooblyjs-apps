@@ -19,13 +19,10 @@ const fs = require('fs');
 const path = require('path');
 const serviceRegistry = require('nooblyjs-core');
 const { sanitizeDirectoryName } = require('../../src/datasources/utils/pathSanitizer');
-const { definitionFilesIn } = require('../../src/datasources/utils/workflowDefinitionFiles');
+const { definitionFilesIn, workflowsBase } = require('../../src/datasources/utils/workflowDefinitionFiles');
 
-// Base path for workflow definitions. Must match WorkflowBridge/WorkflowManager:
-// definitions live in the sibling nooblyjs-app-wiki-workflows repo.
-// Override with the WORKFLOWS_PATH env var if located elsewhere.
-const WORKFLOWS_BASE = process.env.WORKFLOWS_PATH
-  || path.resolve(__dirname, '../../../../nooblyjs-app-wiki-workflows');
+// Base path for workflow definitions: the same helper as WorkflowBridge and WorkflowManager, so they agree.
+const WORKFLOWS_BASE = workflowsBase();
 
 /**
  * Resolve a step path: if absolute return as-is, otherwise resolve relative to workflowDir
@@ -60,7 +57,7 @@ function findWorkflowDefinition(targetId, logger, stats = { scanned: 0 }) {
   if (!fs.existsSync(WORKFLOWS_BASE)) {
     throw new Error(
       `Workflows directory not found: ${WORKFLOWS_BASE}. ` +
-      `Set the WORKFLOWS_PATH env var to the nooblyjs-app-wiki-workflows location.`
+      `Create it, or set the WORKFLOWS_PATH env var to a folder of workflow definitions.`
     );
   }
   const groups = fs.readdirSync(WORKFLOWS_BASE, { withFileTypes: true });

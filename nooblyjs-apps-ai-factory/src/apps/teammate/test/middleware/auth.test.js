@@ -75,10 +75,13 @@ test("roles come from the host's access roles: viewers read, managers run work, 
   assert.equal((await m.call('POST', '/api/v1/invoices', { month: '2026-09' })).status, 403);
   assert.equal((await m.call('GET', '/api/v1/admin/audit')).status, 403);
 
-  // A role given on core's Authentication dashboard (the stand-in host's people) applies straight away.
+  // A role given on core's Authentication dashboard (the stand-in host's people) applies at the next sign-in: core ends
+  // the person's sessions when a role is assigned, so a session opened before it cannot keep its old privileges.
   await core.addUserToRole('vic@example.com', 'manager');
-  assert.equal((await v.call('GET', '/api/v1/session')).body.user.role, 'manager');
-  assert.equal((await v.call('PATCH', '/api/v1/teammates/pip-okafor', { currentTask: 'Checking the rota' })).status, 200);
+  assert.equal((await v.call('GET', '/api/v1/session')).status, 401);
+  const vm = await login('vic@example.com', 'Vic-Viewer-123');
+  assert.equal((await vm.call('GET', '/api/v1/session')).body.user.role, 'manager');
+  assert.equal((await vm.call('PATCH', '/api/v1/teammates/pip-okafor', { currentTask: 'Checking the rota' })).status, 200);
 
   // A core admin is an Owner here.
   await ensureCoreUser(core, { email: 'ada.admin@example.com', fullName: 'Ada Admin', password: 'Ada-Admin-1234', role: 'admin' });

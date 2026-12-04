@@ -16,7 +16,7 @@
  * JSON files under `<appBaseDir>/workflow/.bridge/`.
  *
  * Protocol — MUST stay in lockstep with the client in the sibling
- * nooblyjs-app-wiki-workflows repo
+ * a workflows checkout (WORKFLOWS_PATH)
  * (`common/bridge/workflowBridgeClient.js`):
  *   request : `<appBaseDir>/workflow/.bridge/requests/<id>.json`
  *             `{ v:1, id, method, args, createdAt }`

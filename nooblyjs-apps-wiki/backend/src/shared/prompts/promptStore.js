@@ -48,7 +48,7 @@ const STATUSES = ['draft', 'published'];
  * relies on. They double as worked examples of the `{{variable}}` syntax.
  *
  * Most of these are LOAD-BEARING: the workflow steps in the sibling
- * `nooblyjs-app-wiki-workflows` repo read them by key, and `get()`
+ * a workflows checkout (`WORKFLOWS_PATH`) read them by key, and `get()`
  * throws on a missing key. Edit them freely in the UI — but deleting one is
  * undone at the next boot, because the code that reads it would otherwise fail.
  *

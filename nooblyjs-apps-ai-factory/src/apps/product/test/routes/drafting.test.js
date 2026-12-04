@@ -122,13 +122,15 @@ test('a Dependencies section answers "Dependencies named" from the content', asy
 test('step 3: over the budget, a draft is refused with a reason and budget.reached is emitted', async () => {
   const t = await startApp({ seed: true });
   try {
-    await fs.writeFile(path.join(t.dataDir, 'budget.yaml'), 'monthlyUsd: 5\n');
+    // Spend counts the current calendar month, and the seeded drafts are from October, so a $5 budget is not reached
+    // in every month. A budget under any draft's estimate is refused whatever the date.
+    await fs.writeFile(path.join(t.dataDir, 'budget.yaml'), 'monthlyUsd: 0.01\n');
     const res = await t.post(`${API}/specs/PRD-031/drafts`, { as: 'lerato-m', body: { kind: 'rollout-plan' } });
     assert.equal(res.status, 403);
     assert.equal(res.json.error.code, 'budget_reached');
-    assert.match(res.json.error.message, /has spent \$\d+\.\d{2} of its \$5\.00 budget this month, so agent work is paused/);
+    assert.match(res.json.error.message, /has spent \$\d+\.\d{2} of its \$0\.01 budget this month, so agent work is paused/);
     const reached = t.eventLog.find((e) => e.type === 'budget.reached').payload;
-    assert.equal(reached.budgetUsd, 5);
+    assert.equal(reached.budgetUsd, 0.01);
     assert.equal((await t.get(`${API}/drafts?itemId=PRD-031`, { as: 'lerato-m' })).json.drafts.length, 5); // only the seeded ones
   } finally {
     await t.close();

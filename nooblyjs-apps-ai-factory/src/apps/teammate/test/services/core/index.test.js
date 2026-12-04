@@ -78,7 +78,9 @@ test('a JSON body parsed by the main app reaches core routes, and the dashboards
   assert.deepEqual((await (await raw('/services/caching/api/get/greeting', { cookie: false, headers: auth })).json()).value, { hello: 'world' });
 
   const services = await raw('/services/', { cookie: false, headers: { ...auth, Accept: 'text/html' } });
-  assert.match(services.headers.get('content-security-policy'), /script-src [^;]*'unsafe-inline'/);
+  // Core's pages use no inline scripts, so its policy has no 'unsafe-inline' and allows the CDNs its pages load from.
+  assert.match(services.headers.get('content-security-policy'), /script-src [^;]*https:\/\/cdn\.jsdelivr\.net/);
+  assert.doesNotMatch(services.headers.get('content-security-policy'), /unsafe-inline/);
   const page = await raw(`${app.mountPath}/team`, { cookie: false });
   // The app's pages carry the host's policy (here the stand-in host sets none), never the dashboards' looser one.
   assert.doesNotMatch(page.headers.get('content-security-policy') ?? '', /script-src [^;]*unsafe-inline/);

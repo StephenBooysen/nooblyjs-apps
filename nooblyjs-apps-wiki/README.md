@@ -3,8 +3,8 @@
 A unified, multi-platform knowledge management and workflow automation system combining document repositories, real-time synchronization, AI assistance, and workflow orchestration.
 
 **Version**: 2.0.0 (Unified Backend)
-**Status**: Production Ready
-**Last Updated**: March 2026
+**Status**: Under test. Not yet production-ready (see below)
+**Last Updated**: 2026-12-04
 
 ## 🎯 Overview
 
@@ -20,7 +20,7 @@ The NooblyJS Wiki Platform is a comprehensive solution for teams needing:
 
 **Current Version:** 2.0.0 (Unified Backend)
 **Completion Level:** not re-measured. The 72% figure from earlier was not checked on 2026-12-04.
-**Production Status:** not yet verified. The backend test suite passes 1,778 of 1,783 tests (2026-12-04), with 7 of 90 suites failing. See [../ROADMAP.md](../ROADMAP.md).
+**Production Status:** not yet verified. The backend test suite passes 1,795 tests and 0 fail (2026-12-04). See [../ROADMAP.md](../ROADMAP.md).
 
 ### Latest Achievements (Phases 5.1-5.5)
 
@@ -201,23 +201,19 @@ For frontend development, you can run separate dev servers that proxy to the bac
 ### Prerequisites
 
 - **Node.js** 16+ and npm
-- **digital-technologies-core** installed as a sibling directory (provides service registry)
+- **nooblyjs-core** installed as a sibling directory (provides the service registry)
 
 ### Installation
 
-1. **Setup directory structure**: this app is one folder in `nooblyjs-apps`, and it links two sibling repositories
-   that must sit beside `nooblyjs-apps`:
+1. **Setup directory structure**: the backend links one sibling repository, `nooblyjs-core`, by file path:
 ```bash
-# Expected structure (the backend links them as file packages):
 # Code/
 # ├── nooblyjs-core/                  npm package nooblyjs-core (the service registry)
-# ├── nooblyjs-app-wiki-workflows/    the workflow steps the wiki's tests and workflows load
 # └── nooblyjs-apps/
 #     └── nooblyjs-apps-wiki/
 ```
-`nooblyjs-app-wiki-workflows` is required for the workflow features and for three test suites
-(`businessSolution`, `convertDocument`, `folderExpertEmptyCompletion`). Without it those suites are skipped with a message
-(`tests/backend/helpers/workflowsRepo.js`); the rest of the backend runs.
+No other repository is needed. Workflow definitions are read from `WORKFLOWS_PATH` when it is set, and otherwise from
+the wiki's own `.application/workflow/definitions` folder, which starts empty.
 
 2. **Install backend dependencies**:
 ```bash
@@ -514,7 +510,7 @@ Legacy (can be archived):
 - **Socket.IO** - Real-time WebSocket communication
 - **Passport.js** - Authentication framework
 - **Chokidar** - File system monitoring
-- **digital-technologies-core** - Service registry and abstraction
+- **nooblyjs-core** - Service registry and abstraction
 
 ### Frontend
 - **Vanilla JavaScript** - Core application logic
@@ -605,7 +601,7 @@ Both modules broadcast events via shared Socket.IO:
 - ✅ 56+ unit tests across components and routes
 - ✅ 31 Playwright E2E tests covering critical workflows
 - ✅ 50+ performance benchmark scenarios with established budgets
-- Backend (2026-12-04): 1,778 of 1,783 Jest tests pass; 7 of 90 suites fail. Run `npm run tests` from the wiki folder.
+- Backend (2026-12-04): 87 of 87 suites and 1,795 of 1,795 tests pass. Run `npm run tests` from the wiki folder.
 
 ### Run Tests
 ```bash
@@ -912,7 +908,7 @@ PORT=3000 npm start
 
 #### Module Fails to Initialize
 - Check `./.application/` directory exists
-- Verify `digital-technologies-core` is installed
+- Verify `nooblyjs-core` is installed
 - Review logs in `./.application/logs/`
 - Check terminal output for error messages
 - See [CLAUDE.md - Debugging Tips](CLAUDE.md#debugging-tips) for detailed diagnostics
@@ -997,7 +993,7 @@ Include the following information:
 
 ## 📋 Version History
 
-### v2.0.0 (Current - Production Ready)
+### v2.0.0 (Current)
 **Core Architecture & Foundation:**
 - ✨ **Unified Backend** - Single port (9101) for both modules
 - ✨ **Frontend Extraction** - Standalone UI packages under `/applications/`
@@ -1044,7 +1040,7 @@ Proprietary - NooblyJS Team
 
 **NooblyJS Team**
 Last Updated: February 2026
-Status: Production Ready ✅
+Status: v2.0.0 released; production readiness not yet verified (2026-12-04)
 
 ---
 

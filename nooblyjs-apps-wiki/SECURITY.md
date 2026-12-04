@@ -80,5 +80,6 @@ that are still wired in. They are documented risks, not silent ones.
 
 - Backend test suite after these changes: **1660 passing** (5 suites fail to
   *load* only because the sibling `digital-technologies-core` /
-  `nooblyjs-app-wiki-workflows` repos are not present in this
-  environment — dependency resolution, not logic).
+  `nooblyjs-app-wiki-workflows` repos were not present in that
+  environment — dependency resolution, not logic. The workflows repo is
+  no longer needed; the 2026-12-04 run has 1,795 passing and 0 failing).

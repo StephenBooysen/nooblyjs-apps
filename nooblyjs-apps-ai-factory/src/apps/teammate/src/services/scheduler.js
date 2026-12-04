@@ -5,7 +5,6 @@
 //
 // The check is a task on core's scheduling service ("teammates-schedules"), so its beats can be watched, paused,
 // resumed and run on demand from /services/scheduling/. Without core scheduling a plain timer is used.
-import { fileURLToPath } from 'node:url';
 import { HttpError, notFound } from '../utils/errors.js';
 import { newId } from '../utils/ids.js';
 import { normalizeProject } from './retrieval.js';
@@ -15,7 +14,8 @@ export const CHECK_TASK = 'teammates-schedules';
 // Core scheduling is one service per process (it ignores instance names) and knows tasks by name, so a second app in
 // the same process (the tests mount several) gets its own name.
 export const checkTaskName = (instanceName = 'teammates') => (instanceName === 'teammates' ? CHECK_TASK : `${CHECK_TASK}-${instanceName}`);
-const CHECK_ACTIVITY = fileURLToPath(new URL('./core/activities/schedule-tick.cjs', import.meta.url));
+// A name inside core's activities folder (core/activities), which the core service is configured with.
+const CHECK_ACTIVITY = 'schedule-tick.cjs';
 export const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']; // ISO order: 1 = Monday … 7 = Sunday
 
 // ---------- Time zone arithmetic (no dependencies: Intl does the work) ----------

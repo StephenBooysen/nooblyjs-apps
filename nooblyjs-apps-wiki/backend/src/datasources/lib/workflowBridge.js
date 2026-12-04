@@ -13,7 +13,7 @@ const fs = require('node:fs').promises;
 const path = require('node:path');
 const { v4: uuidv4 } = require('uuid');
 const { sanitizeDirectoryName, validateWorkflowPath } = require('../utils/pathSanitizer');
-const { DEFINITION_FILE_RE, definitionFilesIn } = require('../utils/workflowDefinitionFiles');
+const { DEFINITION_FILE_RE, definitionFilesIn, workflowsBase } = require('../utils/workflowDefinitionFiles');
 const { summarizeExecution, classifyExecution } = require('./executionSummary');
 
 /**
@@ -155,11 +155,8 @@ class WorkflowBridge {
       schedulingServiceType: this.schedulingService?.constructor?.name
     });
 
-    // Filesystem paths — workflow definitions live in the separate
-    // nooblyjs-app-wiki-workflows repo (sibling of this repo).
-    // Override with WORKFLOWS_PATH env let if located elsewhere.
-    this.workflowsPath = process.env.WORKFLOWS_PATH
-      || path.resolve(__dirname, '../../../../../nooblyjs-app-wiki-workflows');
+    // Workflow definitions: WORKFLOWS_PATH, or the wiki's own folder (see workflowsBase).
+    this.workflowsPath = workflowsBase();
     this.appBaseDir = options.appBaseDir || path.join(process.cwd(), '.application');
     this.metadataFile = path.join(this.appBaseDir, 'workflow', 'workflows-metadata.json');
     this.schedulesFile = path.join(this.appBaseDir, 'workflow', 'workflows.schedules.json');

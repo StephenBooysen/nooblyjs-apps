@@ -27,4 +27,4 @@ NooblyJS Blog is a Medium-inspired publishing experience built on top of the Noo
 Creating, editing, publishing and deleting posts, moderating comments and changing site settings require an admin login. Reading, clapping, bookmarking and commenting are public.
 
 ## Status
-The project is in active development. The app runs; it has no automated tests yet. Follow the release milestones in the PRD to track upcoming capabilities (draft editor, engagement features, moderation tooling, analytics, and beyond). Status across all the apps: [../ROADMAP.md](../ROADMAP.md).
+The project is in active development. The app runs. The status against the PRD, with the gaps, is in [.claude/spec/prd-status.md](.claude/spec/prd-status.md). `npm test` runs six smoke tests that boot the app on a free port and check its main routes; there are no tests yet for posts, comments or the author dashboard. Follow the release milestones in the PRD to track upcoming capabilities (draft editor, engagement features, moderation tooling, analytics, and beyond). Status across all the apps: [../ROADMAP.md](../ROADMAP.md).

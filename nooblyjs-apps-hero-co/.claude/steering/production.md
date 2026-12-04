@@ -123,7 +123,14 @@ what the others protect.
 | `TRUST_PROXY` | recommended | `1` behind one load balancer or proxy (secure cookies, client addresses). |
 | `PUBLIC_URL` | recommended | The `https://` address people use; email links and the GitHub callback are built from it. |
 | `CX_TRACKING_SECRET` | | Signs tracking and unsubscribe links; without it they stop working after a restart. |
+| `ACCESS_LOG` | | Test runs only: the access log is silent under `NODE_ENV=test`; set this to any value to see it. Elsewhere the access log is always written. |
+| `SHUTDOWN_TIMEOUT_MS` | | How long a stop waits for in-flight work before exiting with code 1. Default `10000`. |
+| `EVENT_STREAMS_PER_PERSON` | | Open live-event streams (`/events`) one person may hold; more get a 429. Default `5`. |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | | "Continue with GitHub" (callback `<PUBLIC_URL>/auth/github/callback`). |
+
+Sign-up and sign-in use a decoy account, `timing-decoy@hero-co.invalid`, created on first use. An unknown email runs a
+password check against it, so the response time does not reveal which emails have accounts. It cannot sign in: its
+password is random and nobody holds it. Do not delete it, and do not give it an address you could receive mail on.
 
 Production writes no sample data: the infrastructure accelerator starts empty, there are no demo customers and no
 development people, and `npm run seed` refuses to run.

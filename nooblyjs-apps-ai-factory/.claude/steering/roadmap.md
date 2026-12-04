@@ -140,10 +140,20 @@ ticked**; only the owner ticks an entry, once checked.
 - **Built and reviewed:** Phases 0–14 (12, 13 and 14 with their outside steps still to do), 16a–16f, 17, 18, 19, 20, 21,
   22, 23, 24, 25a and 25b.
 - **Built, waiting for review:** Phase 26.
-- **Test run (2026-12-04, `npm test`):** 445 tests, 443 pass, 2 fail. `test/kit.test.js` ("shell renderers") expects the nav
-  group markup in the form it had before Phase 27; `test/strategy.test.js` ("step 3: a budget for the Digital portfolio")
-  expects Metrics to show the Digital portfolio's spend, and the metric comes back as 0 agent spend and 2,140 cloud spend.
-  Both need fixing before Phase 27 can be signed off.
+- **Test run (2026-12-04, `npm test`):** 912 tests, 907 pass, 0 fail, 5 skipped (host 445 of 445 pass; apps 462 of 467 pass, 5 skipped).
+  The two failures recorded earlier that day are fixed: `test/kit.test.js` now matches Phase 27's nav markup (the grouped
+  nav is restored in nooblyjs-core's `shell.js`, CHG-006), and `test/strategy.test.js` asserts that scripted drafts cost
+  no agent spend. Fixed in the same pass:
+  - **Teammates' schedule check never registered.** Core now refuses absolute script paths; the check pointed at one, so
+    scheduled teammate work would not have run. The check now names `schedule-tick.cjs` and core's working service is
+    created with the app's `activitiesFolder` first (`src/services/core/index.js`, `src/services/scheduler.js`).
+    `test/index.test.js` covers it.
+  - **Two tests depended on the date or on core's behaviour.** The drafting budget test used a $5 budget against
+    October spend, but the budget counts the current calendar month; it now uses $0.01, which any estimate exceeds.
+    The teammate auth test expected a session to pick up a new role; core ends a person's sessions when a role is
+    assigned, so the test now signs in again.
+  - **Host tests run one file at a time** (`test:host` uses `--test-concurrency=1`). Under parallel files, timing-sensitive
+    story and trace checks failed in different places on each run; sequential runs passed.
 - **Open:** Phase 15 (No mocks), now split into Phases 27 and 29–32; the Phase 12 tenant run and the Phase 13 pilot
   (Phase 32); the bug and change entries listed above.
 - **Next:** Phases 27 and 28 (no decision needed), then 29–34 as their decisions are taken

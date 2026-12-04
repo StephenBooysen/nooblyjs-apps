@@ -59,7 +59,21 @@ function definitionFilesIn(fileNames) {
     .sort((a, b) => a.fileName.localeCompare(b.fileName));
 }
 
+const path = require('node:path');
+
+/**
+ * Where workflow definitions are read from. `WORKFLOWS_PATH` when set (a folder of group folders); otherwise the
+ * wiki's own folder `<cwd>/.application/workflow/definitions`, which starts empty. Nothing outside this repo is needed.
+ * The bridge, the manager and the scheduled-run activity all call this, so they cannot disagree.
+ * @returns {string}
+ */
+function workflowsBase() {
+  const configured = (process.env.WORKFLOWS_PATH || '').trim();
+  return configured ? path.resolve(configured) : path.join(process.cwd(), '.application', 'workflow', 'definitions');
+}
+
 module.exports = {
+  workflowsBase,
   DEFINITION_FILE_RE,
   matchDefinitionFile,
   definitionFilesIn

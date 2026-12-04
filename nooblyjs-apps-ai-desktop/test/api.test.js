@@ -131,3 +131,7 @@ test('a project name containing markup renders inert', async () => {
   assert.ok(res.text.includes('&lt;img src=x onerror=alert(1)&gt;'), 'it should appear escaped');
   await request(app).delete(`/api/projects/${project.id}`);
 });
+
+test('GET /healthz answers ok without a project or provider', async () => {
+  await request(app).get('/healthz').expect(200, { ok: true });
+});

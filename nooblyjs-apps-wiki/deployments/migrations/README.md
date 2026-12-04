@@ -172,6 +172,6 @@ pm2 start knowledge-repository
 - **cwd-independent.** Paths are anchored on the script location, so it works
   regardless of the directory you launch it from.
 - **Out-of-repo follow-up.** `.system/dashboards/<prefix>.md` is written by the
-  sibling `nooblyjs-app-wiki-workflows` repo. The wiki frontend
+  a workflows checkout (`WORKFLOWS_PATH`). The wiki frontend
   reads `.system/dashboards/` then falls back to legacy `.dashboards/`, so
   dashboards keep working until that workflow's output path is updated.

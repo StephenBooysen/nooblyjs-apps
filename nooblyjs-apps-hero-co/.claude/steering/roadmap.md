@@ -11,7 +11,7 @@ tags: [hero-co, nooblyjs-cloud, steering, roadmap]
 > **Status (2026-12-04):** Phases 0–2, 4, 5.1–5.4 and 7 are done; most of 3 and 6 are done on the mock cloud and the
 > Local network, with the cloud-account items open (3.2–3.7, 6.2, 6.3). Phase 8: accessibility, dark mode and the security
 > review are done, production providers are done for one instance (8.1, not yet ticked), and production readiness (8.7)
-> has nine of sixteen items done. Phase 9 is not started. `npm test` passes 178 of 179 (1 skipped) on 2026-12-04. The
+> has nine of sixteen items done. Phase 9 is not started. `npm test` passes 189 of 190 (1 skipped) on 2026-12-04. The
 > CI workflow is written but not yet run on GitHub. Overview across the apps: `../../ROADMAP.md`.
 > Draft v1 · 2026-11-19, revised the same day: theme at `nooblyjs/styling`, `mount()` for every
 > accelerator, platform hosting moved into the infrastructure accelerator's phase 8, billing on the new payments

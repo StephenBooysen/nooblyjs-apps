@@ -181,7 +181,7 @@ Posts move between directories based on status changes (draft ↔ published).
   content: string,         // Markdown content
   excerpt: string,         // Auto-generated (220 chars)
   coverImage: string|null,
-  tags: string[],          // Max 10 tags
+  tags: string[],          // No cap is enforced yet (PRD says 5; see .claude/spec/prd-status.md)
   tagSlugs: string[],      // URL-friendly versions
   status: 'draft'|'published'|'scheduled',
   publishedAt: string|null,   // ISO timestamp
@@ -309,10 +309,10 @@ eventEmitter.on('post:published', (data) => {
 
 ## Testing
 
-No test framework is currently configured in this repository. Tests would typically use:
-- Node.js built-in test runner or Jest
-- NooblyJS Core's memory providers for deterministic tests
-- In-memory service registry for isolation
+`npm test` runs `node --test tests/*.test.js`: six smoke tests in `tests/server.test.js` that boot `app.js` on a free port and check its main routes.
+The tests are not yet broad: posts, comments, claps, the author API and the scheduled-publish path have no tests.
+
+Status against the PRD, with the gaps: `.claude/spec/prd-status.md`.
 
 ## Production Considerations
 

@@ -1,8 +1,7 @@
 {
   "watch": [
     "backend/src",
-    "app.js",
-    "../nooblyjs-app-wiki-workflows/*/workflow-definition*.json"
+    "app.js"
   ],
   "ext": "js,json",
   "ignore": [

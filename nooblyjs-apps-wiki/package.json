@@ -7,8 +7,7 @@
   "type": "commonjs",
   "main": "app.js",
   "scripts": {
-    "install:all": "npm run install:backend && npm run install:web && npm run install:teams && npm run install:daemon && npm run install:vscode && npm run install:electron && npm run install:workflows",
-    "install:workflows": "cd ../nooblyjs-app-wiki-workflows && npm install",
+    "install:all": "npm run install:backend && npm run install:web && npm run install:teams && npm run install:daemon && npm run install:vscode && npm run install:electron",
     "install:server": "npm run install:backend && npm run install:web && npm run install:teams",
     "install:backend": "cd backend && npm install",
     "install:web": "npm run install:web-datasources && npm run install:web-wiki",

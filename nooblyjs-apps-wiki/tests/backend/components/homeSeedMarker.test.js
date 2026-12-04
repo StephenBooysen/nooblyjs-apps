@@ -11,7 +11,7 @@
  * that guess into a fact. These tests pin the two halves the platform owns:
  *
  *   1. the marker's LAYOUT (`filePolicy`), which `contextProcessor.js` in the sibling
- *      nooblyjs-app-wiki-workflows repo must resolve identically;
+ *      workflows checkout must resolve identically;
  *   2. the DECISION TABLE the build applies, re-implemented here against a real temp
  *      tree. The build itself lives in the other repo, so this is the executable
  *      statement of the contract it has to satisfy — every branch that is not

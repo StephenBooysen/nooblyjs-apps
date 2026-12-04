@@ -47,7 +47,7 @@ npm test               # the CMS and wiki test suites
 | ai-harness | `npm test` |
 | ai-desktop | `npm test` |
 | cms | `npm test` |
-| blog | none yet |
+| blog | `npm test` (six smoke tests) |
 | wiki | `npm run tests` (Jest, from the wiki folder) |
 
 ## Status

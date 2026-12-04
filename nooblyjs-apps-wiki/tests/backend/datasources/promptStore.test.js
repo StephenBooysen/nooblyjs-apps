@@ -16,7 +16,7 @@ const {
 
 /**
  * Prompt keys the workflow steps in the sibling
- * `nooblyjs-app-wiki-workflows` repo read by key. `get()` throws on
+ * a workflows checkout (`WORKFLOWS_PATH`) read by key. `get()` throws on
  * a missing key, so losing one of these breaks a workflow at run time — keep this
  * list in step with the `prompts.get(...)` calls over there.
  */

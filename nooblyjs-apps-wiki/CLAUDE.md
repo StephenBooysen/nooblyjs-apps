@@ -15,7 +15,7 @@ Guidance for Claude Code in this repository.
 ```
 app.js (port 9101)
   ├── Express + Socket.IO + Passport Auth
-  ├── Service Registry (digital-technologies-core)
+  ├── Service Registry (nooblyjs-core)
   ├── Datasources Module (src/datasources/)
   │   ├── SpaceManager, WorkflowManager, WorkflowExecutor, WorkflowScheduler, WorkflowBridge
   │   └── Routes: /api/spaces/*, /api/workflows/*, /api/connections/*, /api/settings/*, /api/agents/*
@@ -25,7 +25,7 @@ app.js (port 9101)
 ```
 
 **Key points:**
-- Shared services from `digital-technologies-core`: Cache, Queue, Workflow, Scheduling, Filing, Search, Auth, AI, Logger
+- Shared services from `nooblyjs-core`: Cache, Queue, Workflow, Scheduling, Filing, Search, Auth, AI, Logger
 - File-based storage in `./.application/` (JSON) — no database required
 - FileWatcher (Chokidar, 300ms debounce) → EventBus → Socket.IO broadcast
 - Each module initializes via `backend/src/{datasources,wiki}/initialize.js`
@@ -56,11 +56,11 @@ npm run install:web-datasources | install:web-wiki | install:teams-datasources
 npm run install:teams-wiki | install:vscode | install:daemon | install:chrome
 ```
 
-**Prerequisite:** `digital-technologies-core` must be installed as a sibling directory:
+**Prerequisites:** the backend links two sibling repositories by file path (`backend/package.json`):
 ```
-parent-directory/
-├── digital-technologies-core/   ← required
-└── digital-technologies-knowledge/
+Code/
+├── nooblyjs-core/                 ← required (npm package nooblyjs-core)
+└── nooblyjs-apps/nooblyjs-apps-wiki/
 ```
 
 ## Running
@@ -144,7 +144,7 @@ LOG_LEVEL=info
 
 **`templates/` is BOTH, deliberately — it is a CASCADE, and the space root is merely its last rung.** `<folder>/.system/templates/*.md` holds the document templates offered when creating a file in or below that folder; `filePolicy.templateDirsFor(folderPath)` walks the folder then every ancestor, closest first, ending at `.system/templates` — so a space-wide template reaches everywhere while a nearer folder overrides one BY NAME (`pickClosest`, case-insensitive because the content roots include Windows checkouts). It stays in `SPACE_SCOPED_SYSTEM_DIRS` because that check is anchored at position 0 and callers use it to ask "space-level, or a per-document artifact?" — at the root a template is exactly the former, and `Buy/.system/templates/` correctly answers false. The tiers differ only in **who may write**: the root's need a space admin, a folder's need only the right to write that folder (`spacePermissions.templateWriteCheck`) — gate folder templates behind space admin and the tier is unusable by the teams it exists for. Continuous Exploration templates cascade identically over `<folder>/.system/continuous-explorations/.templates/` (shared walk: `ancestorDirsFor`). **A folder template is not findable from its id alone** — its directory isn't derivable and scanning for it is the exhaustive tree walk the lazy folder-tree exists to avoid — so every id-only CE route takes the `folderPath` the client listed it from (`templateManager._locate`). Served by `GET /spaces/:id/templates?folderPath=` and `GET …/continuous-explorations/templates?folderPath=`; the Create New File chips and the Templates hub's Mine/Folder/Space scope tabs both read it. Covered by `tests/backend/components/templateCascade.test.js`.
 
-**Cross-repo lockstep (mandatory):** `contextProcessor.js` in the sibling `nooblyjs-app-wiki-workflows` repo resolves the same paths — `derivedDir()`/`ctxDir()` build `<baseDir>/<folder>/.system/{derived,context}`, `homeSeedPath()` builds `<baseDir>/<folder>/.system/home-seed.json` (name AND hashing rule, or a seeded home silently freezes at version one again), and its context naming (markdown keeps its name, binaries get `+.md`) must match `toContextRelPath`. Diverge and PDF/office context silently degrades to "(empty or unreadable document)" while still reporting success. Covered by `tests/backend/components/filePolicyPaths.test.js`. The naming rule is now load-bearing in a second way: that repo's `pruneOrphanContext` deletes any sidecar whose source document is gone, which is what heals deletes this backend never saw an event for. It probes BOTH candidate sources (`x.pdf.md` → `x.pdf` or `x.pdf.md`) and keeps the sidecar when either exists, so a dotted markdown name (`notes.v2.md`) is never mistaken for an orphan — the same ambiguity `fromContextRelPath` carries.
+**Cross-repo lockstep (mandatory, only when `WORKFLOWS_PATH` points at a workflows checkout):** its `contextProcessor.js` resolves the same paths — `derivedDir()`/`ctxDir()` build `<baseDir>/<folder>/.system/{derived,context}`, `homeSeedPath()` builds `<baseDir>/<folder>/.system/home-seed.json` (name AND hashing rule, or a seeded home silently freezes at version one again), and its context naming (markdown keeps its name, binaries get `+.md`) must match `toContextRelPath`. Diverge and PDF/office context silently degrades to "(empty or unreadable document)" while still reporting success. Covered by `tests/backend/components/filePolicyPaths.test.js`. The naming rule is now load-bearing in a second way: that repo's `pruneOrphanContext` deletes any sidecar whose source document is gone, which is what heals deletes this backend never saw an event for. It probes BOTH candidate sources (`x.pdf.md` → `x.pdf` or `x.pdf.md`) and keeps the sidecar when either exists, so a dotted markdown name (`notes.v2.md`) is never mistaken for an orphan — the same ambiguity `fromContextRelPath` carries.
 
 **`.system` is in the file-watcher's `IGNORED_SEGMENT` — mandatory, not cosmetic:** the watcher writes derived sidecars itself, and a sidecar is a plain `.md` whose basename is NOT dot-prefixed, so `isContextEligible()` would accept it and schedule a context rebuild — a write→event→context-rebuild feedback loop. The tree builder (`filingServiceWrapper.buildFileTree`), search indexer and watcher all skip dot-folders, keeping exactly `.home.md` and `.aicontext`, so `.system/` never surfaces as documents.
 
@@ -167,7 +167,7 @@ Other sub-path sources of truth: `ROOT` (`wiki/components/userStore.js`), `EXPLO
 - Key files: `initialize.js`, `components/SpaceManager.js`, `routes/spacesRoutes.js`, `validation/workflowSchemas.js`, `middleware/workflowAuthMiddleware.js`
 - Auth endpoint: `/api/auth/check`
 - **Prompt library** — reusable system prompts authored in the datasources app (sidebar **AI → Prompts**, `public/js/screens/prompts.js`) and read back by KEY: `prompts.get("document-processing-pdf")`. Store: `backend/src/shared/prompts/promptStore.js` → `<appBaseDir>/configuration/prompts/prompts.json` (seeded on first read). Deliberately dependency-free with **synchronous** reads and an mtime-invalidated cache so workflow steps running in isolated worker threads (no `global.*`) can require it directly, exactly like `folderExpert` reads `settings-agents.json`; a UI edit is live on the next `get()`. `get(key)` **throws** on an unknown key (an empty system prompt yields plausible-but-ungrounded output) — use `getOr(key, fallback)` to degrade. `{{placeholder}}` values are filled via `prompts.get(key, vars)`. CRUD + test bench at `/api/prompts/*` (`routes/promptRoutes.js`); the bench runs the prompt as the system prompt against an agent resolved by `shared/ai/expertResolver.js`.
-  - **The sibling workflows repo is the main consumer** — it hard-codes no system prompt of its own. `nooblyjs-app-wiki-workflows/common/prompts/prompts.js` is a delegating shim over this store (same pattern as `common/convertors/*`), exposing `prompts` plus `libraryFor(appBaseDir)`. Five load-bearing keys: `document-summary` + `folder-context-overview` (`contextProcessor.js`, both take `{{maxChars}}`), `document-cleaning` (`documentCleaner.js`), `code-documentation` + `code-documentation-renderer-rules` (`codeProcessor.js` — the latter is `rendererRules()`, which encodes the wiki markdown-parser gotchas). Each service takes the library as `settings.prompts`, defaulting to the `APP_BASE_DIR`-resolved shared instance; the steps inject `libraryFor(appBaseDir)` so prompts resolve from the same `.application` as `settings-agents.json`. USER-side prompt text stays in the services — it is per-run structure, not tunable policy.
+  - **A workflows checkout (`WORKFLOWS_PATH`) is the main consumer, when one is configured** — it hard-codes no system prompt of its own. its `common/prompts/prompts.js` is a delegating shim over this store (same pattern as `common/convertors/*`), exposing `prompts` plus `libraryFor(appBaseDir)`. Five load-bearing keys: `document-summary` + `folder-context-overview` (`contextProcessor.js`, both take `{{maxChars}}`), `document-cleaning` (`documentCleaner.js`), `code-documentation` + `code-documentation-renderer-rules` (`codeProcessor.js` — the latter is `rendererRules()`, which encodes the wiki markdown-parser gotchas). Each service takes the library as `settings.prompts`, defaulting to the `APP_BASE_DIR`-resolved shared instance; the steps inject `libraryFor(appBaseDir)` so prompts resolve from the same `.application` as `settings-agents.json`. USER-side prompt text stays in the services — it is per-run structure, not tunable policy.
   - Because `get()` throws, a missing key breaks a workflow at run time. `all()` only seeds when the file is ABSENT, so `store.ensureDefaults()` (called at route registration, i.e. every boot) backfills built-ins a pre-existing store predates — adding only what is missing, never touching an edited record, and refusing to write over a file it could not parse. Deleting a built-in in the UI is therefore undone at the next boot; edit it instead. Adding a `DEFAULT_PROMPTS` entry is the supported way to ship a new prompt.
 
 ### Wiki (`src/wiki/`)
@@ -327,7 +327,7 @@ socket.on('document-updated', (doc) => { pendingUpdates.push(doc); debouncedUpda
 
 **Port in use:** `npm run kill` or `PORT=3000 npm start`.
 
-**Module init fails:** Check `./.application/` exists, `digital-technologies-core` installed at sibling path, file permissions, logs at `./.application/logs/application.log`.
+**Module init fails:** Check `./.application/` exists, `nooblyjs-core` installed at sibling path, file permissions, logs at `./.application/logs/application.log`.
 
 ## Security Notes
 

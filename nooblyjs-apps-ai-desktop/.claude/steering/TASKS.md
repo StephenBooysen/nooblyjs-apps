@@ -1,263 +1,209 @@
 ---
 type: Steering
 title: Implementation Tasks — LLM Project Desktop
-description: 'Companion to: PRD.md · ARCHITECTURE.md Last updated: 2026-09-11'
+description: 'Companion to: PRD.md · ARCHITECTURE.md. Status of each task, checked against the code.'
 tags: [nooblyjs-ai-desktop, steering]
 ---
 
 # Implementation Tasks — LLM Project Desktop
 
-> **Status (2026-12-04): this list is out of date.** The app runs and its tests cover projects, chats, documents, retrieval, providers, abort, streaming and the UI layout (87 of 88 tests pass). Several paths below were replaced in the code (for example `src/providers/adapter.js` and `src/providers/registry.js` instead of one file per provider), and the boxes have not been ticked since 2026-09-11. Treat this as the plan it was, and check the code for what exists. Status across the apps: `../../ROADMAP.md`.
-
 **Companion to:** [PRD.md](./PRD.md) · [ARCHITECTURE.md](./ARCHITECTURE.md)
-**Last updated:** 2026-09-11
+**Status checked:** 2026-12-04 · `npm test`: 89 of 89 pass.
 
-Phases are ordered so that each one ends at a runnable, demonstrable state. Every task
-carries an ID for reference in commits and PRs.
+## How to read this list
+
+- **[x]** built, and a test or a direct check of the code confirms it.
+- **[~]** built, but differently from the plan. The note says how. The goal of the task still holds.
+- **[ ]** not built yet.
+
+The plan of 2026-09-11 named files and vendor SDKs that were later replaced. Where a task was built another way, the
+note gives the actual file. Phases are still in the order the work was done, so each one ends at a runnable state.
+
+Ground rules that still hold (from ARCHITECTURE §3): routes do no I/O, services speak no HTTP, adapters touch no disk,
+and every error goes through the `AppError` family in `src/lib/errors.js`.
 
 ---
 
 ## Phase 0 — Foundation
 
-*Exit criteria: `npm start` serves a page on localhost; `npm test` runs and passes.*
+*Exit: the app boots, serves a page on loopback, and `npm test` passes.*
 
-- [ ] **T0.1** Install dependencies: `express`, `ejs`, `dotenv`, `marked`, `dompurify`,
-      `@anthropic-ai/sdk`, `openai`, `@google/genai`. Dev: `supertest`.
-- [ ] **T0.2** Add `scripts`: `start` (`node server.js`), `dev` (`node --watch server.js`),
-      `test` (`node --test test/`).
-- [ ] **T0.3** `src/config/index.js` — load `.env`, parse `PORT`/`HOST`/`DATA_DIR`/`LOG_LEVEL`,
-      resolve `DATA_DIR` to an absolute path, apply defaults.
-- [ ] **T0.4** `src/lib/logger.js` — levelled structured logger writing JSON lines to stdout.
-      Redaction helper for anything key-shaped.
-- [ ] **T0.5** `src/lib/errors.js` — `AppError` base plus `ValidationError`, `NotFoundError`,
-      `ProviderUnavailableError`, `ProviderError`, `StorageError` with statuses and codes
-      per ARCHITECTURE §11.
-- [ ] **T0.6** `src/app.js` — Express assembly: JSON body parser (1 MB cap), static `public/`,
-      EJS view engine, request logging, route mounting, error handler last. Export the app.
-- [ ] **T0.7** `server.js` — import app, listen on `HOST:PORT`, warn loudly if `HOST` is not
-      loopback, handle `SIGINT`/`SIGTERM` cleanly.
-- [ ] **T0.8** `src/middleware/errorHandler.js` — map `AppError` to its status and envelope;
-      map anything else to 500 with the stack logged but not returned.
-- [ ] **T0.9** `.env.example` with every variable and a comment each. Confirm `.gitignore`
-      covers `.env` and `data/`.
-- [ ] **T0.10** Smoke test: app boots, `GET /healthz` returns 200.
+- [~] **T0.1** Dependencies. Built on `nooblyjs-core/ai` over plain HTTP, with no vendor SDKs (see Phase 3). Runtime:
+  `bootstrap`, `bootstrap-icons`, `dompurify`, `dotenv`, `ejs`, `express`, `marked`, `nooblyjs-core`. Dev: `playwright`,
+  `supertest`.
+- [~] **T0.2** Scripts. `start` is `node ./app.js`, `dev` runs nodemon, `test` runs `node --test --test-force-exit test/*.test.js`.
+  `test:ui` runs the Playwright layout suite.
+- [x] **T0.3** `src/config/index.js`: `.env`, `HOST` (default `127.0.0.1`), `PORT`, `DATA_DIR`, body limit.
+- [x] **T0.4** `src/lib/logger.js`: levelled JSON lines, with a redaction helper for key-shaped values.
+- [x] **T0.5** `src/lib/errors.js`: `AppError`, `ValidationError`, `NotFoundError`, `ProviderUnavailableError`,
+  `StorageError`. Provider failures are not thrown: they become an `error` event on the stream (Phase 3).
+- [x] **T0.6** `src/app.js`: `createApp()` returns the Express app. JSON body limit from config, static `public/`, EJS,
+  request logging, routes, and the error handler last. The CSP is set per response (Phase 6).
+- [~] **T0.7** `app.js` is the entry point, not `server.js`. It warns when `HOST` is not loopback and handles `SIGINT` and
+  `SIGTERM`.
+- [x] **T0.8** `src/middleware/errorHandler.js`: `AppError` maps to its status and envelope. Anything else is a 500 with
+  the stack logged, not returned.
+- [x] **T0.9** `.env.example` documents each variable. `.gitignore` covers `.env`, `.env.*` and `data/`.
+- [x] **T0.10** Smoke test: `GET /healthz` returns `{ ok: true }` (`test/api.test.js`, added 2026-12-04).
 
 ## Phase 1 — Storage layer
 
-*Exit criteria: projects and chats can be created, read, listed and deleted from a Node REPL;
-storage tests pass.*
+*Exit: projects and chats are stored as files, and the storage tests pass.*
 
-- [ ] **T1.1** `src/lib/ids.js` — `slugify(name)` and `makeId(name)` producing
-      `<slug>-<4 char base36 suffix>`; enforce the `^[a-z0-9]+(?:-[a-z0-9]+)*$` shape and a
-      64-char cap. Handle names that slugify to empty (fall back to `project`/`chat`).
-- [ ] **T1.2** `src/storage/paths.js` — `projectDir`, `projectFile`, `chatsDir`, `chatFile`.
-      Validate every ID against the regex, `path.resolve`, and assert containment within
-      `DATA_DIR`. Throw `ValidationError` otherwise. **This is the only module that
-      constructs paths.**
-- [ ] **T1.3** Test `paths.js` against traversal attempts: `..`, `../..`, absolute paths,
-      URL-encoded dots, null bytes, symlink escape.
-- [ ] **T1.4** `src/storage/writeQueue.js` — per-absolute-path promise chain so writes to one
-      file serialise while distinct files run in parallel. Clean up empty chains.
-- [ ] **T1.5** `src/storage/fsRepository.js` — `readJson`, `writeJsonAtomic`
-      (tmp → fsync → rename, via the queue), `listDirs`, `listFiles`, `remove`, `ensureDir`.
-      Map `ENOENT` to `NotFoundError`, other `fs` errors to `StorageError`.
-- [ ] **T1.6** Test atomic write: interrupt between write and rename, assert the original
-      file is intact; assert no `.tmp-*` files survive a successful write.
-- [ ] **T1.7** Test the write queue: 50 concurrent writes to one path produce a valid final
-      file, no interleaving.
-- [ ] **T1.8** `src/storage/index.js` — in-memory project index (id, name, description
-      excerpt, chatCount, updatedAt). Build on first use, invalidate on repository writes,
-      watch `data/projects` with `fs.watch`, fall back to a 5 s TTL if watching fails.
-- [ ] **T1.9** Bootstrap `data/` and `data/settings.json` with defaults on first run if absent.
+- [x] **T1.1** `src/lib/ids.js`: slugged ids with a random suffix, the shape check, and the 64-character cap.
+- [x] **T1.2** `src/storage/paths.js`: the only module that builds paths. Every id is validated and contained in `DATA_DIR`.
+- [x] **T1.3** Traversal tests in `test/paths.test.js` (7 tests): `..`, absolute paths, and encoded or malformed ids.
+- [x] **T1.4** `src/storage/writeQueue.js`: writes to one path run in order, distinct paths run in parallel.
+- [x] **T1.5** `src/storage/fsRepository.js`: `readJson`, atomic `writeJson`, listings, `remove`, `ensureDir`.
+  A missing file is a `NotFoundError`; other filesystem errors are a `StorageError`.
+- [x] **T1.6** Atomic write (`test/storage.test.js`): a failed write leaves the previous version intact, and a successful
+  write leaves no temp files.
+- [x] **T1.7** Concurrent writes to one file serialise into a valid result (`test/storage.test.js`).
+- [x] **T1.8** `src/storage/index.js`: the project index. It is invalidated on writes and by `fs.watch`, and it falls back
+  to a 5-second TTL when watching is unavailable.
+- [x] **T1.9** `src/storage/bootstrap.js` creates `data/` and the default settings on first run.
 
 ## Phase 2 — Project domain
 
-*Exit criteria: the full project CRUD API works end to end via curl.*
+*Exit: the project API works end to end.*
 
-- [ ] **T2.1** `src/services/projectService.js` — `create`, `get`, `list`, `update`, `remove`.
-      Validation: name 1–100 chars required, description ≤ 20,000 chars. Stamp `createdAt`/
-      `updatedAt`/`schemaVersion`. `create` also makes `chats/` and `files/`.
-- [ ] **T2.2** `remove` deletes the directory recursively; guard that the resolved path sits
-      under `DATA_DIR/projects` before any recursive delete.
-- [ ] **T2.3** Tolerant loading: a `project.json` missing optional fields loads with defaults;
-      a malformed one is skipped from listings with a warning rather than crashing the list.
-- [ ] **T2.4** `src/middleware/validate.js` — small schema-check helper producing
-      `ValidationError` with a field-level `details` object.
-- [ ] **T2.5** `src/routes/projects.api.js` — the five endpoints from ARCHITECTURE §10.
-- [ ] **T2.6** `supertest` suite for project CRUD against a temp `DATA_DIR`, covering the
-      404, validation-failure and duplicate-name cases.
+- [x] **T2.1** `src/services/projectService.js`: create, get, list, update, remove. Stamps `createdAt`, `updatedAt` and
+  the schema version. The description limit is enforced there.
+- [x] **T2.2** Delete is contained in the projects directory (through `paths.js`).
+- [x] **T2.3** A malformed project is skipped from listings with a warning instead of failing the list.
+- [~] **T2.4** Validation lives in the services, with `ValidationError` and field details, not in a separate
+  `middleware/validate.js`.
+- [x] **T2.5** `src/routes/projects.api.js`: the project endpoints.
+- [x] **T2.6** `test/api.test.js` covers create, read, update, delete, a missing project (404), a missing name, an over-long
+  description, duplicate names and traversal ids.
 
 ## Phase 3 — Provider layer
 
-*Exit criteria: `GET /api/providers` reports accurate status, and a scripted call streams
-real tokens from every configured provider.*
+*Exit: every configured provider streams through one interface, and no key appears in a response.*
 
-- [ ] **T3.1** `src/providers/types.js` — JSDoc typedefs for `ProviderAdapter`,
-      `CompletionRequest`, `ModelInfo`, `StreamEvent`.
-- [ ] **T3.2** `src/config/models.js` — curated model catalogue per provider with `id`,
-      `label`, `contextWindow`. Include Claude Opus 5 / Sonnet 5 / Haiku 4.5 for Anthropic.
-- [ ] **T3.3** `src/providers/anthropic.js` — `messages.stream()`; top-level `system`; map
-      `content_block_delta` → `delta`, `message_delta` usage → `done`.
-- [ ] **T3.4** `src/providers/openai.js` — export a **factory** taking
-      `{id, label, envVar, baseURL, models}` so it can back both OpenAI and DeepSeek.
-      `stream: true` with `stream_options: {include_usage: true}`; system as a prepended
-      `system` role message.
-- [ ] **T3.5** `src/providers/deepseek.js` — call the factory with
-      `baseURL: 'https://api.deepseek.com'` and the DeepSeek env var and models.
-- [ ] **T3.6** `src/providers/gemini.js` — `@google/genai` streaming; `systemInstruction`;
-      map `assistant` → `model` roles; extract `usageMetadata` for the `done` event.
-- [ ] **T3.7** Error normalisation in every adapter: 401 → "key invalid", 429 → retryable
-      rate limit, 5xx → retryable upstream, network timeout → retryable. All as
-      `ProviderError`, never a raw SDK exception escaping the adapter.
-- [ ] **T3.8** Abort support: every adapter threads `signal` into its SDK call and ends the
-      iterator cleanly on abort rather than throwing.
-- [ ] **T3.9** `src/providers/registry.js` — adapter list, `listAll()` with configured status,
-      `resolve({requested, projectDefaults, globalSettings})` implementing the precedence
-      chain, throwing `ProviderUnavailableError` naming the missing env var.
-- [ ] **T3.10** Shared contract test suite parameterised over all four adapters, driven by a
-      local mock HTTP server: asserts event shape and order, usage reporting, each error
-      mapping, and abort behaviour. No network in CI.
-- [ ] **T3.11** `src/routes/settings.api.js` — `GET /api/providers`, `GET`/`PATCH /api/settings`.
-      Assert by test that no response body ever contains a key value.
-- [ ] **T3.12** `scripts/smoke-provider.js` — CLI that sends one prompt to a named provider and
-      prints the stream. Manual verification only.
+- [x] **T3.1** `src/providers/types.js`: the adapter, request, model and stream-event shapes.
+- [x] **T3.2** `src/config/models.js`: the menu of models per provider, with `claude-opus-5`, `claude-sonnet-5`,
+  `claude-haiku-4-5-20251001`, `gpt-5`, `gpt-5-mini`, `gpt-4.1`, `gpt-4o`, `gemini-2.5-pro`, `gemini-2.5-flash`,
+  `deepseek-chat` and `deepseek-reasoner`. Context windows and quirks come from the shared catalogue in `nooblyjs-core/ai`.
+- [~] **T3.3–T3.6** The four vendor adapters (Anthropic, OpenAI, DeepSeek, Gemini) are one factory,
+  `src/providers/adapter.js` (`createAdapter`), with four registrations in `src/providers/registry.js`. It uses
+  `nooblyjs-core/ai` over plain HTTP, so there are no vendor SDKs. An address can be moved with `<ID>_BASE_URL`.
+- [x] **T3.7** Error normalisation in the shared adapter: `explainError` from core, and retries for temporary failures
+  before anything streams. A failure becomes an `error` event, never a thrown exception.
+- [x] **T3.8** Abort: every adapter ends cleanly when aborted (`test/providerContract.test.js`).
+- [x] **T3.9** `src/providers/registry.js`: `listAll`, and `resolve` with the precedence of request, project default,
+  then global setting. With no key configured it throws `ProviderUnavailableError` naming the env vars.
+- [x] **T3.10** Contract suite (`test/providerContract.test.js`): the shape and order of events, the system prompt,
+  failures, and abort, for each adapter, against a local mock (`test/support/mockProvider.js`). No network in CI.
+  `test/realAdapters.test.js` runs a whole turn through the real adapters against a local fake of each provider's API (2 tests).
+- [x] **T3.11** `src/routes/settings.api.js`: `GET /api/providers` and the settings endpoints. A test checks that no
+  response contains a key value.
+- [ ] **T3.12** `scripts/smoke-provider.js`: a manual CLI to send one prompt to one provider. Not written.
 
 ## Phase 4 — Chat domain and streaming
 
-*Exit criteria: a chat can be created and messaged via curl, tokens stream back, and the
-transcript persists across a restart.*
+*Exit: a chat turn streams, persists across a restart, and records errors and aborts.*
 
-- [ ] **T4.1** `src/lib/tokens.js` — `estimate(text)` as `ceil(chars / 3.6)`, plus
-      `estimateMessages(messages)` including a small per-message overhead.
-- [ ] **T4.2** `src/services/contextBuilder.js` — pure function building `{system, messages,
-      truncatedHistory}` per ARCHITECTURE §8. Never trim the system block; drop oldest first;
-      never start the window on an assistant turn.
-- [ ] **T4.3** Unit-test the builder: empty description; description-only; history well under
-      budget; history far over budget; a single message larger than the whole budget
-      (must fail loudly, not silently send nothing).
-- [ ] **T4.4** `src/services/titleService.js` — derive a title from the first user message:
-      first ~60 chars, cut at a word boundary, ellipsis if truncated, collapse whitespace,
-      fall back to "New chat".
-- [ ] **T4.5** `src/services/chatService.js` — `create`, `get`, `listSummaries` (metadata only,
-      no message bodies), `rename`, `setModel`, `remove`, `appendUserMessage`,
-      `appendAssistantMessage`.
-- [ ] **T4.6** Chat filename generation `<UTC>-<slug>-<suffix>.json`; loader resolves by the
-      `id` field so a hand-renamed file still works.
-- [ ] **T4.7** `src/routes/chats.api.js` — chat CRUD endpoints.
-- [ ] **T4.8** `src/routes/messages.api.js` — the SSE endpoint. Order matters:
-      persist the user message → send SSE headers and flush → emit `meta` → resolve provider
-      → stream `delta` events → persist the assistant message → emit `done`.
-- [ ] **T4.9** 15 s `: ping` heartbeat; set `Cache-Control: no-cache`, `Connection: keep-alive`,
-      `X-Accel-Buffering: no`; disable Nagle with `res.socket.setNoDelay(true)`.
-- [ ] **T4.10** Abort handling: `req.on('close')` fires the `AbortController`; persist the
-      partial assistant text with `finishReason: 'aborted'`.
-- [ ] **T4.11** Error handling mid-stream: emit an SSE `error` event, and persist an assistant
-      message carrying `meta.error` so the transcript matches what the user saw.
-- [ ] **T4.12** Auto-title on the first turn: set the title from the first user message when
-      `titleGenerated` is still true.
-- [ ] **T4.13** Test with a stub provider: event ordering, persistence on success, on abort,
-      and on provider error; user message survives a provider failure.
+- [x] **T4.1** `src/lib/tokens.js`: the token estimate.
+- [x] **T4.2** `src/services/contextBuilder.js`: the system block is never trimmed; oldest history goes first; the window
+  never opens on an assistant turn; consecutive same-role turns are merged.
+- [x] **T4.3** Unit tests (`test/contextBuilder.test.js`, 10 tests): the empty description, history under and over budget,
+  the description surviving truncation, and a message larger than the budget failing loudly.
+- [x] **T4.4** `src/services/titleService.js`: the title comes from the first user message, and "New chat" is the fallback.
+- [x] **T4.5** `src/services/chatService.js`: create, get, list summaries, rename, set model, remove, and append for user
+  and assistant messages.
+- [x] **T4.6** Chat files are named `<UTC time>-<slug>-<suffix>.json`. The loader finds a chat by its `id` field, so a
+  renamed file still loads.
+- [x] **T4.7** `src/routes/chats.api.js`: chat endpoints.
+- [x] **T4.8** `src/routes/messages.api.js`: the SSE turn. The user message is saved first, then `meta`, then the deltas,
+  then the assistant message is saved, then `done`.
+- [x] **T4.9** The `: ping` heartbeat every 15 seconds, the `no-cache`, `keep-alive` and `X-Accel-Buffering: no` headers,
+  and `setNoDelay`.
+- [x] **T4.10** Abort (`test/abort.test.js`): the partial reply is saved with `finishReason: 'aborted'`. A completed turn is
+  never marked aborted.
+- [x] **T4.11** Provider failure (`test/streaming.test.js`): the user message is kept, and the assistant message records
+  `error`.
+- [x] **T4.12** The first turn sets the title, unless the chat was renamed.
+- [x] **T4.13** Stub-provider tests (`test/streaming.test.js`, 11 tests): event order, persistence on success, failure, and
+  a model missing from the catalogue.
 
 ## Phase 5 — Server-rendered UI
 
-*Exit criteria: the whole product is usable in a browser with JS disabled for navigation and
-reading; JS adds streaming and inline editing.*
+*Exit: the app works in a browser. Navigation and reading work without JavaScript; JavaScript adds streaming and inline
+editing.*
 
-- [ ] **T5.1** `views/layout.ejs` — document shell, CSP meta, theme tokens, skip link.
-- [ ] **T5.2** `public/css/app.css` — custom-property palette defined on bare `:root`,
-      overridden under `@media (prefers-color-scheme: dark)`. Layout, cards, transcript
-      bubbles, composer, buttons, modal. Responsive to 400 px.
-- [ ] **T5.3** `views/projects.ejs` — project grid, empty state, "New project" modal
-      (a real `<form>` POST so it works without JS).
-- [ ] **T5.4** `views/project.ejs` — description panel with inline edit, default
-      provider/model selector, chat list by recency, new-chat composer.
-- [ ] **T5.5** `views/chat.ejs` — header with project name / chat title / provider-model
-      picker, transcript, composer, truncation banner slot.
-- [ ] **T5.6** `views/partials/` — `projectCard`, `chatListItem`, `message`, `modelPicker`,
-      `errorBanner`.
-- [ ] **T5.7** `src/routes/pages.js` — the four GET page routes, each handling not-found by
-      rendering a 404 page rather than throwing.
-- [ ] **T5.8** `public/js/lib/markdown.js` — `marked` + `DOMPurify`, with fenced code blocks
-      kept as plain `<pre><code>` (no highlighter dependency in v1).
-- [ ] **T5.9** `public/js/chat.js` — `fetch` POST, read `response.body` through
-      `TextDecoderStream`, parse SSE frames, append deltas to a live bubble, render Markdown
-      on `done`, handle `error` and `meta` events, auto-scroll only when already at the
-      bottom, Enter to send / Shift+Enter for newline, disable the composer while streaming,
-      offer a Stop button that aborts the fetch.
-- [ ] **T5.10** `public/js/projects.js` — create/edit/delete without a full reload, with a
-      confirmation step on delete.
-- [ ] **T5.11** Escape every interpolation with `<%= %>`; the only `<%- %>` is
-      client-sanitised Markdown. Add a test asserting a project named
-      `<img src=x onerror=alert(1)>` renders inert.
-- [ ] **T5.12** Accessibility pass: labels on all controls, visible focus rings,
-      `aria-live="polite"` on the streaming region, keyboard-reachable modals with focus trap
-      and Escape to close.
-- [ ] **T5.13** Verify in a real browser at 400 px, 800 px and 1400 px, in both colour schemes.
+- [~] **T5.1** The shell is `views/partials/head.ejs` and `foot.ejs`, not a `layout.ejs`. The CSP is an HTTP header, not a
+  meta tag. There is a skip link.
+- [x] **T5.2** `public/css/desktop.css` on top of Bootstrap. The colour tokens follow `prefers-color-scheme`.
+- [x] **T5.3** `views/projects.ejs`: the project grid, the empty state, and a real form for new projects.
+- [~] **T5.4** `views/project.ejs`: the description edits in place, the defaults, and the chats open inline on the page
+  (`test/pages.test.js`). There is no separate project-screen chat list.
+- [~] **T5.5** There is no `chat.ejs`. A chat opens on the project page. The old chat URL redirects there with that chat open.
+- [~] **T5.6** Partials are `chatItem`, `modelPicker`, `head` and `foot`. Project cards and messages are rendered inline in
+  the views, and errors show in the chat panel.
+- [x] **T5.7** `src/routes/pages.js` renders the pages. An unknown page is a 404 page (`views/error.ejs`).
+- [x] **T5.8** `public/js/lib/markdown.js`: `marked` with `DOMPurify`.
+- [~] **T5.9** Browser streaming is `public/js/lib/chatPanel.js` with `public/js/lib/sse.js`, not `chat.js`. It shows
+  streaming deltas, the sources, and the truncation notice. Its Stop button is not verified by a test.
+- [x] **T5.10** `public/js/projects.js`: create, edit and delete without a reload. Delete asks for confirmation.
+- [x] **T5.11** Escaping: a project name with markup renders inert (`test/pages.test.js` and `test/api.test.js`).
+  The views contain no inline scripts or inline styles.
+- [ ] **T5.12** Accessibility pass: focus order, live region for the stream, modal focus trap and Escape. Not audited.
+- [~] **T5.13** `test/ui/layout.test.js` checks layout at phone (375 px), tablet (768 px) and desktop (1280 px) in
+  Playwright. The colour schemes are not checked there.
 
 ## Phase 6 — Hardening and polish
 
-*Exit criteria: ready for daily use.*
+*Exit: ready for daily use.*
 
-- [ ] **T6.1** Strict CSP header with no `unsafe-inline`; move any remaining inline handlers
-      into the external JS files.
-- [ ] **T6.2** Rate-limit the message endpoint (simple in-process token bucket) to guard
-      against a runaway client loop burning credits.
-- [ ] **T6.3** Truncation banner wired to `meta.truncatedHistory`, explaining which turns
-      were dropped and why.
-- [ ] **T6.4** Per-message footer showing provider, model and token counts; make it toggleable.
-- [ ] **T6.5** Friendly first-run experience: when no provider key is configured, the home
-      page links to settings and names the variables to set instead of failing on send.
-- [ ] **T6.6** Graceful handling of a provider or model that has disappeared from the
-      catalogue since a chat was created — fall back with a visible notice, do not 500.
-- [ ] **T6.7** Performance check with 100 projects × 100 chats generated by a seed script;
-      confirm the < 200 ms render target from PRD §8.
-- [ ] **T6.8** `README.md`: what it is, install, `.env` setup, run, data layout, how to add a
-      provider.
-- [ ] **T6.9** Final security review: traversal, XSS, key leakage into logs or responses,
-      the loopback bind default.
-- [ ] **T6.10** Full manual pass over every user story in PRD §6.
+- [x] **T6.1** No inline scripts or handlers. The CSP has no `unsafe-inline` (`test/core.test.js` checks it).
+- [x] **T6.2** Token-bucket rate limit on the message endpoint (`src/middleware/rateLimit.js`).
+- [x] **T6.3** The truncation notice in the chat panel, from `meta.truncatedHistory`.
+- [ ] **T6.4** A per-message footer with provider, model and token counts, which can be toggled. Not built.
+- [x] **T6.5** First run: with no key, the projects and project pages say so and link to settings.
+- [x] **T6.6** A model that has left the catalogue falls back with no 500 (`test/streaming.test.js`).
+- [ ] **T6.7** Performance check at 100 projects × 100 chats against the 200 ms target in PRD §8. No seed script exists.
+- [x] **T6.8** `README.md`: setup, configuration, data layout, documents, models, adding a provider, and security.
+- [ ] **T6.9** Security review of traversal, XSS, key leakage and the loopback default. The README's Security section
+  describes the design, but no review has been recorded.
+- [ ] **T6.10** Manual pass over each user story in PRD §6.
 
 ## Phase 7 — Documents and retrieval
 
-*Exit criteria: markdown documents can be organised in folders by drag-and-drop, and chats
-answer from them both by explicit reference and by automatic retrieval.*
+*Exit: documents can be organised in folders, and chats answer from them by reference and by retrieval.*
 
-- [x] **T7.1** `paths.js` — `documentsDir`, `documentPath`, `splitRelPath`, plus
-      `assertSegment` (safety, applies to every operation) and `assertCreatableSegment`
-      (portability, applies only to create/rename).
-- [x] **T7.2** Test traversal, absolute paths, leading dots, control characters, depth
-      limits, and reserved names; assert an existing awkward filename stays deletable.
-- [x] **T7.3** `documentService.js` — `tree`, `listDocuments`, `readDocument`,
-      `writeDocument`, `createDocument`, `createFolder`, `remove`, `move`.
-- [x] **T7.4** Atomic document writes (tmp → fsync → rename) through the same write queue
-      as the JSON store.
-- [x] **T7.5** `assertRealPathContained` — `fs.realpath` guard so a symlink inside the tree
-      cannot read outside it; omit symlinks from listings.
-- [x] **T7.6** Move semantics: reject moving a folder into its own descendant, reject
-      overwriting an existing entry, require documents to keep `.md`.
-- [x] **T7.7** `documents.api.js` — tree, list, read, write, create, move, delete.
-- [x] **T7.8** `lib/textIndex.js` — `tokenize`, `chunkMarkdown` (split on headings, pack
-      oversized sections), `buildIndex`, `search` (BM25).
-- [x] **T7.9** `retrievalService.js` — per-project index keyed by a filesystem fingerprint
-      so external edits are picked up; `parseMentions`; `buildDocumentContext`.
-- [x] **T7.10** `contextBuilder` — accept a documents block and expose `documentBudget`
-      (40% share); the project description is never displaced.
-- [x] **T7.11** `messages.api.js` — parse mentions, retrieve, pass the block through, emit
-      `sources` on the `meta` event, and persist them on the assistant message.
-- [x] **T7.12** Retrieval failures are logged and non-fatal.
-- [x] **T7.13** `views/documents.ejs` + page route — tree, editor, preview toggle.
-- [x] **T7.14** `public/js/lib/docTree.js` — tree rendering, collapse state in
-      `localStorage`, HTML5 drag-and-drop with illegal-drop rejection and a root drop zone.
-- [x] **T7.15** `public/js/documents.js` — open, autosave, Ctrl/Cmd+S, create, rename,
-      delete, move, unsaved-changes guard.
-- [x] **T7.16** `public/js/lib/mentions.js` — `@` autocomplete over the project's documents,
-      keyboard navigation, quoting for paths with spaces.
-- [x] **T7.17** Source chips on assistant messages, both live and server-rendered on reload.
-- [x] **T7.18** Tests: documents CRUD/move/traversal/symlink; chunking, BM25 ranking,
-      mention parsing, budget adherence, and index refresh after an edit.
-- [ ] **T7.19** Browser verification of drag-and-drop, the editor, and the `@` menu.
+- [x] **T7.1** `src/storage/paths.js`: document paths, with safety checks on every operation and portability checks on
+  create and rename.
+- [x] **T7.2** Tests for traversal, absolute paths, leading dots, control characters, depth limits, reserved names, and
+  deleting an awkward existing name (`test/paths.test.js`, `test/documents.test.js`).
+- [x] **T7.3** `src/services/documentService.js`: tree, list, read, write, create, folder, remove and move.
+- [x] **T7.4** Document writes are atomic, through the same queue as the JSON store.
+- [x] **T7.5** Symlinks: a real-path check keeps reads inside the documents tree, and symlinks are left out of listings.
+- [x] **T7.6** Move rules: no moving a folder into itself, no overwrite, and documents keep `.md`.
+- [x] **T7.7** `src/routes/documents.api.js`: tree, list, read, write, create, move and delete.
+- [x] **T7.8** `src/lib/textIndex.js`: tokenising, heading-based chunking, and BM25 search.
+- [x] **T7.9** `src/services/retrievalService.js`: an index per project, refreshed when files change; mention parsing; the
+  document context block.
+- [x] **T7.10** `contextBuilder` gives documents a 40% share of the window, and never displaces the description.
+- [x] **T7.11** `messages.api.js` parses mentions, retrieves, and sends `sources` on `meta` and in the saved message.
+- [x] **T7.12** Retrieval failures are logged, and the turn continues.
+- [x] **T7.13** `views/documents.ejs`: tree, editor and preview.
+- [x] **T7.14** `public/js/lib/docTree.js`: tree, collapse state in `localStorage`, drag and drop, and a root drop zone.
+- [x] **T7.15** `public/js/documents.js`: open, autosave, Ctrl/Cmd+S, create, rename, delete, move and the unsaved-changes guard.
+- [x] **T7.16** `public/js/lib/mentions.js`: `@` autocomplete with keyboard navigation.
+- [x] **T7.17** Source chips on assistant messages, live and on reload.
+- [x] **T7.18** Tests for documents, chunking, ranking, mention parsing, budget and index refresh (`test/retrieval.test.js`).
+- [ ] **T7.19** Browser check of drag and drop, the editor and the `@` menu.
 
 ---
+
+## Open work, in order
+
+1. T3.12 smoke script, or delete the task if the contract tests are enough.
+2. T6.9 security review, recorded in `.claude/steering/`.
+3. T6.7 seed script and the performance check.
+4. T6.4 per-message footer, if it is still wanted.
+5. T5.12 accessibility audit, and T7.19 and T6.10 manual browser passes.
 
 ## Dependency graph
 
@@ -266,31 +212,21 @@ flowchart LR
   P0["Phase 0"] --> P1["Phase 1"] --> P2["Phase 2"] --> P4["Phase 4"]
   P1 --> P3["Phase 3"] --> P4
   P4 --> P5["Phase 5"] --> P6["Phase 6"]
+  P1 --> P7["Phase 7"]
 ```
-
-Phases 2 and 3 are independent once storage exists and can be built in either order.
 
 ## Milestones
 
-| Milestone | Phases | Demonstrates |
-|-----------|--------|--------------|
-| **M1 — Data works** | 0–2 | Projects persist as folders; CRUD via curl |
-| **M2 — Models answer** | 3 | All four providers stream through one interface |
-| **M3 — End to end** | 4 | A full chat turn with project context, persisted |
-| **M4 — Usable product** | 5 | The browser UI does everything in PRD §6 |
-| **M5 — Daily driver** | 6 | Hardened, documented, performance-checked |
-
-## Definition of done (per task)
-
-1. Code follows the layering in ARCHITECTURE §3 — routes do no I/O, services speak no HTTP,
-   adapters touch no disk.
-2. Tests exist at the level named in ARCHITECTURE §13 and pass.
-3. No new dependency beyond those listed in ARCHITECTURE §2 without a note explaining why.
-4. Errors go through the `AppError` taxonomy, never a bare `throw new Error`.
-5. Manually exercised in a browser where the task touches the UI.
+| Milestone | Phases | Status |
+|-----------|--------|--------|
+| **M1 — Data works** | 0–2 | Done |
+| **M2 — Models answer** | 3 | Done; the smoke script (T3.12) is open |
+| **M3 — End to end** | 4 | Done |
+| **M4 — Usable product** | 5 | Built; accessibility audit and colour-scheme check open |
+| **M5 — Daily driver** | 6 | Open: footer, seed and performance check, security review, manual pass |
+| **Documents** | 7 | Built; browser check open |
 
 ## Deferred to v2
 
-Attached project files as context · regenerate a turn with a different model ·
-cross-chat search · Markdown export · cost tracking · Ollama adapter ·
-per-chat system-prompt overrides.
+Attached project files as context · regenerate a turn with a different model · cross-chat search · Markdown export ·
+cost tracking · Ollama adapter · per-chat system-prompt overrides.

@@ -9,7 +9,7 @@
  * artifacts and the two space-scoped dirs (`templates`, `useractivity`) — these
  * tests pin that dual role so a future change can't silently conflate them.
  *
- * `contextProcessor.js` in the sibling nooblyjs-app-wiki-workflows
+ * `contextProcessor.js` in a workflows checkout (WORKFLOWS_PATH)
  * repo must resolve identical paths; see the cross-repo notes in filePolicy.js.
  */
 

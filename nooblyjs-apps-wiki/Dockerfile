@@ -10,8 +10,8 @@
 #     -f digital-technologies-knowledge/Dockerfile \
 #     -t digital-technologies-knowledge:2.0 .
 #
-# (Optionally add nooblyjs-app-wiki-workflows/ to the context too if
-#  the deployment runs the sibling workflow steps.)
+# (Add a workflows folder to the context and set WORKFLOWS_PATH only if the
+#  deployment runs workflow definitions from outside this repository.)
 
 # ---------------------------------------------------------------------------
 # Stage 1 — build: install production dependencies for BOTH the composition
