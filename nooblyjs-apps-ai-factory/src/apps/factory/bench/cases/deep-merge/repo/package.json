@@ -1,6 +1,0 @@
-{
-  "name": "deep-merge",
-  "type": "module",
-  "private": true,
-  "scripts": { "test": "node --test" }
-}
