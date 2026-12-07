@@ -129,7 +129,7 @@ jobs:
       - name: npm audit --omit=dev (high and critical fail)
         run: |
           status=0
-          for dir in "$HERO" nooblyjs-core nooblyjs-accl/nooblyjs-accel-customers nooblyjs-accl/nooblyjs-accel-payments nooblyjs-accl/nooblyjs-accl-infrastructure; do
+          for dir in "$HERO" nooblyjs-core nooblyjs-accl/nooblyjs-accl-customers nooblyjs-accl/nooblyjs-accl-payments nooblyjs-accl/nooblyjs-accl-infrastructure; do
             echo "::group::$dir"
             (cd "$dir" && npm audit --omit=dev --audit-level=high) || status=1
             echo "::endgroup::"
